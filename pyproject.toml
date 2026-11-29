@@ -50,7 +50,7 @@ dev = [
     "pytest-cov==7.1.0",
     "ruff==0.17.5",
     "twine==7.0.0",
-    "types-geopandas==1.2.0.20261107",
+    "types-geopandas==1.2.0.20261122",
     "types-jsonschema==4.26.0.20261006",
     "types-pyyaml==6.0.12.20261113",
     "types-tqdm==4.70.0.20261106",
