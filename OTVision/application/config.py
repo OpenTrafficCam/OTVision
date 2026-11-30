@@ -432,12 +432,17 @@ class TrackConfig:
     tracker_type: str = TRACKER_TYPE_IOU
 
     def to_dict(self) -> dict:
+        """Serialize only the active tracker's parameter block."""
+        tracker_block_key, tracker_block = (
+            (BOT_SORT, self.bot_sort.to_dict())
+            if self.tracker_type == TRACKER_TYPE_BOT_SORT
+            else (IOU, self.iou.to_dict())
+        )
         return {
             PATHS: [str(p) for p in self.paths],
             RUN_CHAINED: self.run_chained,
             TRACKER_TYPE: self.tracker_type,
-            IOU: self.iou.to_dict(),
-            BOT_SORT: self.bot_sort.to_dict(),
+            tracker_block_key: tracker_block,
             OVERWRITE: self.overwrite,
         }
 

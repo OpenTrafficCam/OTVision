@@ -113,7 +113,12 @@ IOU is the default. To select BoT-SORT, set `TRACKER_TYPE` to `botsort` under
 `TRACK` in your YAML config or pass `--tracker botsort` on the command line.
 The command-line selection takes precedence.
 
-Set BoT-SORT parameters under `TRACK.BOT_SORT` in YAML.
+Set BoT-SORT parameters under `TRACK.BOT_SORT` in YAML. Only include the
+parameter block matching the YAML's `TRACKER_TYPE` (`IOU` or `BOT_SORT`):
+configuring `TRACK.BOT_SORT` requires `TRACKER_TYPE: botsort` in the YAML, and
+combining both blocks or configuring the inactive tracker's block is rejected
+at parse time. Passing `--tracker botsort` against a valid IOU YAML still works
+and uses the BoT-SORT defaults.
 
 - `T_MIN` (`5`), minimum track span in frames.
 - `T_MISS_MAX` (`60`), maximum consecutive missed frames before a track expires.

@@ -149,21 +149,36 @@ def track_cli() -> Callable:
 
 class TestTrackCLI:
     @pytest.mark.parametrize(
-        "configured, selected", [("iou", "botsort"), ("botsort", "iou")]
+        ("configured", "selected", "yaml_block", "expected_lifecycle"),
+        [
+            pytest.param(
+                "iou",
+                "botsort",
+                "  IOU:\n    T_MIN: 3\n    T_MISS_MAX: 25\n",
+                (_TrackBotSortConfig.t_min, _TrackBotSortConfig.t_miss_max),
+                id="iou-yaml-to-botsort-cli",
+            ),
+            pytest.param(
+                "botsort",
+                "iou",
+                "  BOT_SORT:\n    T_MIN: 12\n    T_MISS_MAX: 40\n",
+                (_TrackIouConfig.t_min, _TrackIouConfig.t_miss_max),
+                id="botsort-yaml-to-iou-cli",
+            ),
+        ],
     )
     def test_tracker_cli_selection_overrides_existing_config(
-        self, tmp_path: Path, configured: str, selected: str
+        self,
+        tmp_path: Path,
+        configured: str,
+        selected: str,
+        yaml_block: str,
+        expected_lifecycle: tuple[int, int],
     ) -> None:
-        # Different values per tracker show which one the lifecycle comes from.
-        iou_t_min, iou_t_miss_max = 3, 25
-        bot_sort_t_min, bot_sort_t_miss_max = 12, 40
+        # Overriding the YAML tracker on the CLI keeps the YAML valid at parse time
+        # and uses defaults for the newly selected tracker.
         config_file = tmp_path / "user_config.otvision.yaml"
-        config_file.write_text(
-            f"TRACK:\n  TRACKER_TYPE: {configured}\n"
-            f"  IOU:\n    T_MIN: {iou_t_min}\n    T_MISS_MAX: {iou_t_miss_max}\n"
-            f"  BOT_SORT:\n    T_MIN: {bot_sort_t_min}\n"
-            f"    T_MISS_MAX: {bot_sort_t_miss_max}\n"
-        )
+        config_file.write_text(f"TRACK:\n  TRACKER_TYPE: {configured}\n{yaml_block}")
         builder = TrackBuilder(
             argv=["--config", str(config_file), "--tracker", selected]
         )
@@ -175,12 +190,49 @@ class TestTrackCLI:
         assert updated.track.tracker_type == selected
         assert updated.track.iou == config.track.iou
         assert updated.track.bot_sort == config.track.bot_sort
-        expected_lifecycle = (
-            (bot_sort_t_min, bot_sort_t_miss_max)
-            if selected == "botsort"
-            else (iou_t_min, iou_t_miss_max)
-        )
         assert (updated.track.t_min, updated.track.t_miss_max) == expected_lifecycle
+
+    @patch("track.TrackBuilder.update_current_config")
+    @patch("track.TrackBuilder.build")
+    def test_tracker_cli_botsort_override_works_with_default_cwd_config(
+        self,
+        mock_build: Mock,
+        mock_update_current_config: Mock,
+        track_cli: Callable,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        assert (repo_root / CWD_CONFIG_FILE).is_file()
+        monkeypatch.chdir(repo_root)
+        mock_build.return_value.start = AsyncMock()
+
+        track_cli(argv=["-p", "./", "--tracker", "botsort", LOGFILE_OVERWRITE_CMD])
+
+        config = mock_update_current_config.update.call_args.kwargs["config"]
+        assert config.track.tracker_type == "botsort"
+        assert config.track.bot_sort == _TrackBotSortConfig()
+
+    def test_reject_yaml_with_both_tracker_blocks_even_with_cli_tracker(
+        self, track_cli: Callable, tmp_path: Path
+    ) -> None:
+        config_file = tmp_path / "user_config.otvision.yaml"
+        config_file.write_text(
+            "TRACK:\n"
+            "  TRACKER_TYPE: iou\n"
+            "  IOU:\n    T_MIN: 3\n"
+            "  BOT_SORT:\n    T_MIN: 12\n"
+        )
+
+        with pytest.raises(InvalidOtvisionConfigError, match="both IOU and BOT_SORT"):
+            track_cli(
+                argv=[
+                    "--config",
+                    str(config_file),
+                    "--tracker",
+                    "botsort",
+                    LOGFILE_OVERWRITE_CMD,
+                ]
+            )
 
     def test_configured_tracker_is_kept_and_checked_without_cli_selection(
         self, tmp_path: Path
@@ -282,13 +334,17 @@ class TestTrackCLI:
         cli_iou_t_min = 3
         config_file = tmp_path / "user_config.otvision.yaml"
         config_file.write_text(
-            f"TRACK:\n  BOT_SORT:\n    T_MIN: {yaml_bot_sort_t_min}\n"
+            "TRACK:\n"
+            "  TRACKER_TYPE: botsort\n"
+            f"  BOT_SORT:\n    T_MIN: {yaml_bot_sort_t_min}\n"
         )
 
         track_cli(
             argv=[
                 "--config",
                 str(config_file),
+                "--tracker",
+                "iou",
                 "--t-min",
                 str(cli_iou_t_min),
                 LOGFILE_OVERWRITE_CMD,
@@ -296,6 +352,7 @@ class TestTrackCLI:
         )
 
         config = mock_update_current_config.update.call_args.kwargs["config"]
+        assert config.track.tracker_type == "iou"
         assert config.track.t_min == cli_iou_t_min
         assert config.track.bot_sort.t_min == yaml_bot_sort_t_min
         assert config.track.bot_sort.t_miss_max == _TrackBotSortConfig.t_miss_max
@@ -304,7 +361,9 @@ class TestTrackCLI:
         self, track_cli: Callable, tmp_path: Path
     ) -> None:
         config_file = tmp_path / "user_config.otvision.yaml"
-        config_file.write_text("TRACK:\n  BOT_SORT:\n    MATCH_THRESH: 1.1\n")
+        config_file.write_text(
+            "TRACK:\n  TRACKER_TYPE: botsort\n  BOT_SORT:\n    MATCH_THRESH: 1.1\n"
+        )
 
         with pytest.raises(InvalidOtvisionConfigError, match="MATCH_THRESH"):
             track_cli(argv=["--config", str(config_file), LOGFILE_OVERWRITE_CMD])

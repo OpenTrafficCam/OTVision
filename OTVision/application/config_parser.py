@@ -58,6 +58,8 @@ from OTVision.application.config import (
     TRACK_HIGH_THRESH,
     TRACK_LOW_THRESH,
     TRACKER_TYPE,
+    TRACKER_TYPE_BOT_SORT,
+    TRACKER_TYPE_IOU,
     TRACKER_TYPES,
     TRANSFORM,
     UNDISTORT,
@@ -263,6 +265,7 @@ class ConfigParser:
     def parse_track_config(self, data: dict) -> TrackConfig:
         tracker_type = data.get(TRACKER_TYPE, TrackConfig.tracker_type)
         validate_tracker_type(tracker_type)
+        self._validate_tracker_config_block(data, tracker_type)
 
         iou_config_dict = data.get(IOU)
         iou_config = (
@@ -282,6 +285,31 @@ class ConfigParser:
             bot_sort=bot_sort_config,
             tracker_type=tracker_type,
         )
+
+    @staticmethod
+    def _validate_tracker_config_block(data: dict, tracker_type: str) -> None:
+        has_iou = IOU in data
+        has_bot_sort = BOT_SORT in data
+        default_note = "" if TRACKER_TYPE in data else " (default)"
+        active_block = BOT_SORT if tracker_type == TRACKER_TYPE_BOT_SORT else IOU
+        if has_iou and has_bot_sort:
+            raise InvalidOtvisionConfigError(
+                f"TRACK cannot contain both {IOU} and {BOT_SORT} blocks. "
+                f"Keep only TRACK.{active_block} "
+                f"(TRACK.{TRACKER_TYPE} is {tracker_type!r}{default_note})."
+            )
+        if tracker_type == TRACKER_TYPE_IOU and has_bot_sort:
+            raise InvalidOtvisionConfigError(
+                f"TRACK.{BOT_SORT} cannot be set when TRACK.{TRACKER_TYPE} is "
+                f"{TRACKER_TYPE_IOU!r}{default_note}. Remove TRACK.{BOT_SORT}, "
+                f"or set TRACK.{TRACKER_TYPE} to {TRACKER_TYPE_BOT_SORT!r}."
+            )
+        if tracker_type == TRACKER_TYPE_BOT_SORT and has_iou:
+            raise InvalidOtvisionConfigError(
+                f"TRACK.{IOU} cannot be set when TRACK.{TRACKER_TYPE} is "
+                f"{TRACKER_TYPE_BOT_SORT!r}. Remove TRACK.{IOU}, or set "
+                f"TRACK.{TRACKER_TYPE} to {TRACKER_TYPE_IOU!r}."
+            )
 
     def parse_track_iou_config(self, data: dict) -> _TrackIouConfig:
         return _TrackIouConfig(

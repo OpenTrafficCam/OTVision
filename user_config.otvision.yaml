@@ -23,8 +23,9 @@ DETECT:
 TRACK:
   PATHS: []
   # Select iou or botsort. The --tracker option overrides this setting.
-  # The IOU flags --sigma-l, --sigma-h, --sigma-iou, --t-min and --t-miss-max
-  # cannot be combined with BoT-SORT.
+  # Include only the parameter block matching TRACKER_TYPE (remove or comment
+  # out the other). The IOU flags --sigma-l, --sigma-h, --sigma-iou, --t-min
+  # and --t-miss-max cannot be combined with BoT-SORT.
   TRACKER_TYPE: iou
   IOU:
     SIGMA_H: 0.42
@@ -32,16 +33,18 @@ TRACK:
     SIGMA_L: 0.27
     T_MIN: 5
     T_MISS_MAX: 51
-  BOT_SORT:
-    T_MIN: 5  # Minimum track span in frames.
-    T_MISS_MAX: 60  # Maximum consecutive missed frames before expiry.
-    TRACK_HIGH_THRESH: 0.2  # Minimum confidence for first-stage matching.
-    TRACK_LOW_THRESH: 0.1  # Lower confidence bound for second-stage matching.
-    NEW_TRACK_THRESH: 0.2  # Minimum confidence to start a track.
-    # Maximum first-stage matching cost. The cost is 1 - IoU * confidence with
-    # FUSE_SCORE and 1 - IoU without it.
-    MATCH_THRESH: 0.9
-    FUSE_SCORE: true  # Multiply the IoU by the detection confidence.
+  # Uncomment BOT_SORT (and remove or comment out IOU) when TRACKER_TYPE is
+  # botsort:
+  # BOT_SORT:
+  #   T_MIN: 5  # Minimum track span in frames.
+  #   T_MISS_MAX: 60  # Maximum consecutive missed frames before expiry.
+  #   TRACK_HIGH_THRESH: 0.2  # Minimum confidence for first-stage matching.
+  #   TRACK_LOW_THRESH: 0.1  # Lower confidence bound for second-stage matching.
+  #   NEW_TRACK_THRESH: 0.2  # Minimum confidence to start a track.
+  #   # Maximum first-stage matching cost. The cost is 1 - IoU * confidence with
+  #   # FUSE_SCORE and 1 - IoU without it.
+  #   MATCH_THRESH: 0.9
+  #   FUSE_SCORE: true  # Multiply the IoU by the detection confidence.
   OVERWRITE: true
 
 LOG:
