@@ -1582,6 +1582,7 @@ dependencies = [
     { name = "opencv-python-headless" },
     { name = "pandas" },
     { name = "pyyaml" },
+    { name = "scipy" },
     { name = "tqdm" },
     { name = "ujson" },
 ]
@@ -1638,6 +1639,7 @@ requires-dist = [
     { name = "opencv-python-headless", specifier = "==5.1.0.95" },
     { name = "pandas", specifier = "==3.1.1" },
     { name = "pyyaml", specifier = "==6.0.3" },
+    { name = "scipy", specifier = "==1.17.1" },
     { name = "tensorrt-cu13", marker = "platform_machine == 'x86_64' and sys_platform != 'darwin' and extra == 'inference-cuda'", specifier = "==11.4.0.106", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
     { name = "tensorrt-cu13-bindings", marker = "platform_machine == 'x86_64' and sys_platform != 'darwin' and extra == 'inference-cuda'", specifier = "==11.4.0.106", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
     { name = "tensorrt-cu13-libs", marker = "platform_machine == 'x86_64' and sys_platform != 'darwin' and extra == 'inference-cuda'", specifier = "==11.4.0.106", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
@@ -2284,7 +2286,7 @@ name = "scipy"
 version = "1.17.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "numpy", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "numpy" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7a/97/5a3609c4f8d58b039179648e62dd220f89864f56f7357f5d4f45c29eb2cc/scipy-1.17.1.tar.gz", hash = "sha256:95d8e012d8cb8816c226aef832200b1d45109ed4464303e997c5b13122b297c0", size = 30573822, upload-time = "2026-02-23T00:26:24.851Z" }
 wheels = [
