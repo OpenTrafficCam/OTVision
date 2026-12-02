@@ -6,7 +6,7 @@ on:
     tags:
       - "v*.*.*"
 
-permissions: read-all
+permissions: {}
 
 env:
   out_dir: "dist/"
@@ -14,6 +14,8 @@ env:
 jobs:
   test:
     if: endsWith(github.event.base_ref, 'main')
+    permissions:
+      contents: read
     uses: "./.github/workflows/test.yml"
   publish-to-pypi:
     runs-on: ubuntu-latest
@@ -23,20 +25,23 @@ jobs:
       name: pypi
       url: https://pypi.org/p/OTVision
     permissions:
+      contents: read
       id-token: write # IMPORTANT: mandatory for trusted publishing
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
-          enable-cache: true
+          enable-cache: false # avoid cache poisoning of release artifacts
       - name: Update Python Package Version
-        uses: platomo/update-version-py-action@v1.0.1
+        uses: platomo/update-version-py-action@6dc2a0b963fb203675c446234d858e7958bf4876 # v1.0.1
         with:
           version: ${{ github.ref_name }}
           file-path: "OTVision"
@@ -45,10 +50,10 @@ jobs:
         run: uv build --out-dir ${{ env.out_dir }}
 
       - name: Store the distribution packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: python-package-distributions
           path: ${{ env.out_dir }}
 
       - name: Publish distribution
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
