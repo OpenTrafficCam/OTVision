@@ -10,6 +10,7 @@ from OTVision.application.config import (
     StreamConfig,
     TrackConfig,
     YoloConfig,
+    _TrackBotSortConfig,
     _TrackIouConfig,
 )
 from OTVision.application.config_parser import ConfigParser, InvalidOtvisionConfigError
@@ -18,6 +19,7 @@ from OTVision.plugin.ffmpeg_video_writer import (
     EncodingSpeed,
     VideoCodec,
 )
+from OTVision.plugin.yaml_serialization import YamlDeserializer
 
 # Ensure paths are translated to the respective platform (unix, windows)
 VIDEO_1 = str(Path("tests/data/video1.mp4"))
@@ -92,6 +94,307 @@ class TestConfigParser:
 
         expected = DetectConfig()
         assert result == expected
+
+
+class TestTrackerTypeConfig:
+    @pytest.mark.parametrize("track", [{}, {"TRACKER_TYPE": "iou"}])
+    def test_parse_default_and_explicit_iou(self, track: dict) -> None:
+        parser = ConfigParser(YamlDeserializer())
+
+        config = parser.parse_from_dict({"TRACK": track})
+
+        assert config.track.tracker_type == "iou"
+
+    @pytest.mark.parametrize("value", ["unknown", "IOU", "", None, ["iou"]])
+    def test_reject_invalid_tracker_type(self, value: object) -> None:
+        parser = ConfigParser(YamlDeserializer())
+
+        with pytest.raises(InvalidOtvisionConfigError) as error:
+            parser.parse_from_dict({"TRACK": {"TRACKER_TYPE": value}})
+
+        assert "TRACK.TRACKER_TYPE" in str(error.value)
+        assert repr(value) in str(error.value)
+        assert "Valid options: iou, botsort." in str(error.value)
+
+    def test_round_trip_serializes_selector_before_iou(self) -> None:
+        parser = ConfigParser(YamlDeserializer())
+        config = parser.parse_from_dict(
+            {
+                "TRACK": {
+                    "TRACKER_TYPE": "iou",
+                    "IOU": {"T_MIN": 3},
+                }
+            }
+        )
+
+        serialized = config.to_dict()
+
+        track_keys = list(serialized["TRACK"])
+        assert serialized["TRACK"]["TRACKER_TYPE"] == "iou"
+        assert track_keys.index("TRACKER_TYPE") < track_keys.index("IOU")
+        assert "BOT_SORT" not in serialized["TRACK"]
+        assert parser.parse_from_dict(serialized) == config
+
+    @pytest.mark.parametrize(
+        ("track", "expected_match"),
+        [
+            pytest.param(
+                {"IOU": {"T_MIN": 3}, "BOT_SORT": {"T_MIN": 12}},
+                r"both IOU and BOT_SORT.*TRACK\.IOU.*'iou' \(default\)",
+                id="both-blocks-default-iou",
+            ),
+            pytest.param(
+                {
+                    "TRACKER_TYPE": "iou",
+                    "IOU": {"T_MIN": 3},
+                    "BOT_SORT": {"T_MIN": 12},
+                },
+                r"both IOU and BOT_SORT.*TRACK\.IOU.*'iou'\)\.$",
+                id="both-blocks-explicit-iou",
+            ),
+            pytest.param(
+                {
+                    "TRACKER_TYPE": "botsort",
+                    "IOU": {"T_MIN": 3},
+                    "BOT_SORT": {"T_MIN": 12},
+                },
+                r"both IOU and BOT_SORT.*TRACK\.BOT_SORT.*'botsort'\)\.$",
+                id="both-blocks-botsort",
+            ),
+            pytest.param(
+                {"BOT_SORT": {"T_MIN": 12}},
+                (
+                    r"TRACK\.BOT_SORT.*'iou' \(default\)"
+                    r".*Remove TRACK\.BOT_SORT.*'botsort'"
+                ),
+                id="bot-sort-with-default-iou",
+            ),
+            pytest.param(
+                {"TRACKER_TYPE": "iou", "BOT_SORT": {"T_MIN": 12}},
+                r"TRACK\.BOT_SORT.*'iou'\..*Remove TRACK\.BOT_SORT.*'botsort'",
+                id="bot-sort-with-explicit-iou",
+            ),
+            pytest.param(
+                {"TRACKER_TYPE": "iou", "BOT_SORT": None},
+                r"TRACK\.BOT_SORT.*'iou'\..*Remove TRACK\.BOT_SORT.*'botsort'",
+                id="null-bot-sort-with-iou",
+            ),
+            pytest.param(
+                {"TRACKER_TYPE": "botsort", "IOU": {"T_MIN": 3}},
+                r"TRACK\.IOU.*'botsort'\..*Remove TRACK\.IOU.*'iou'",
+                id="iou-with-botsort",
+            ),
+            pytest.param(
+                {"TRACKER_TYPE": "botsort", "IOU": None},
+                r"TRACK\.IOU.*'botsort'\..*Remove TRACK\.IOU.*'iou'",
+                id="null-iou-with-botsort",
+            ),
+        ],
+    )
+    def test_reject_mismatched_or_duplicate_tracker_blocks(
+        self, track: dict, expected_match: str
+    ) -> None:
+        parser = ConfigParser(YamlDeserializer())
+
+        with pytest.raises(InvalidOtvisionConfigError, match=expected_match):
+            parser.parse_from_dict({"TRACK": track})
+
+
+class TestBotSortConfig:
+    @pytest.mark.parametrize(
+        "track",
+        [
+            {},
+            {"TRACKER_TYPE": "botsort"},
+            {"TRACKER_TYPE": "botsort", "BOT_SORT": {}},
+            {"TRACKER_TYPE": "botsort", "BOT_SORT": None},
+            {"IOU": {"T_MIN": 2}},
+        ],
+    )
+    def test_missing_block_or_keys_use_defaults(self, track: dict) -> None:
+        parser = ConfigParser(YamlDeserializer())
+
+        config = parser.parse_from_dict({"TRACK": track})
+
+        assert config.track.bot_sort == _TrackBotSortConfig()
+
+    def test_parse_yaml_and_round_trip_config(self, tmp_path: Path) -> None:
+        parser = ConfigParser(YamlDeserializer())
+        config_file = tmp_path / "user_config.otvision.yaml"
+        # Every value differs from its default, and the frame counts and
+        # thresholds sit at the edges of their valid ranges.
+        config_file.write_text(
+            "TRACK:\n"
+            "  TRACKER_TYPE: botsort\n"
+            "  BOT_SORT:\n"
+            "    T_MIN: 0\n"
+            "    T_MISS_MAX: 20\n"
+            "    TRACK_HIGH_THRESH: 1\n"
+            "    TRACK_LOW_THRESH: 0\n"
+            "    NEW_TRACK_THRESH: 0.4\n"
+            "    MATCH_THRESH: 0.7\n"
+            "    FUSE_SCORE: false\n"
+        )
+
+        config = parser.parse(config_file)
+
+        assert config.track.tracker_type == "botsort"
+        assert (config.track.t_min, config.track.t_miss_max) == (0, 20)
+        assert config.track.bot_sort == _TrackBotSortConfig(
+            t_min=0,
+            t_miss_max=20,
+            track_high_thresh=1,
+            track_low_thresh=0,
+            new_track_thresh=0.4,
+            match_thresh=0.7,
+            fuse_score=False,
+        )
+        serialized = config.to_dict()
+        track_keys = list(serialized["TRACK"])
+        assert "IOU" not in serialized["TRACK"]
+        assert track_keys.index("TRACKER_TYPE") < track_keys.index("BOT_SORT")
+        assert parser.parse_from_dict(serialized) == config
+
+    @pytest.mark.parametrize("key", ["T_MIN", "T_MISS_MAX"])
+    def test_stream_flush_buffer_validates_selected_bot_sort_lifecycle(
+        self, tmp_path: Path, key: str
+    ) -> None:
+        parser = ConfigParser(YamlDeserializer())
+        config_file = tmp_path / "user_config.otvision.yaml"
+        # The flush buffer must be larger than T_MIN and T_MISS_MAX of the selected
+        # tracker. The IOU values fit into it, the BoT-SORT value equals it.
+        flush_buffer_size = 90
+        stream_fields = (
+            "STREAM:\n"
+            "  NAME: camera\n"
+            "  SOURCE: rtsp://camera\n"
+            "  SAVE_DIR: .\n"
+            f"  FLUSH_BUFFER_SIZE: {flush_buffer_size}\n"
+        )
+        config_file.write_text(
+            "TRACK:\n"
+            "  TRACKER_TYPE: iou\n"
+            "  IOU:\n"
+            "    T_MIN: 5\n"
+            "    T_MISS_MAX: 60\n" + stream_fields
+        )
+        parser.parse(config_file)
+
+        config_file.write_text(
+            "TRACK:\n"
+            "  TRACKER_TYPE: botsort\n"
+            f"  BOT_SORT:\n    {key}: {flush_buffer_size}\n" + stream_fields
+        )
+        with pytest.raises(
+            InvalidOtvisionConfigError, match=rf"{key.lower()} \({flush_buffer_size}\)"
+        ):
+            parser.parse(config_file)
+
+    @pytest.mark.parametrize("key", ["TRACK_BUFFER", "WITH_REID", "GMC_METHOD"])
+    def test_reject_unknown_bot_sort_key(self, key: str) -> None:
+        parser = ConfigParser(YamlDeserializer())
+
+        with pytest.raises(InvalidOtvisionConfigError, match=key):
+            parser.parse_from_dict(
+                {"TRACK": {"TRACKER_TYPE": "botsort", "BOT_SORT": {key: False}}}
+            )
+
+    @pytest.mark.parametrize("block", [False, [], "settings"])
+    def test_reject_bot_sort_block_that_is_not_a_mapping(self, block: object) -> None:
+        parser = ConfigParser(YamlDeserializer())
+
+        with pytest.raises(InvalidOtvisionConfigError, match="BOT_SORT"):
+            parser.parse_from_dict(
+                {"TRACK": {"TRACKER_TYPE": "botsort", "BOT_SORT": block}}
+            )
+
+    def test_ignore_unknown_config_keys_outside_bot_sort(self) -> None:
+        parser = ConfigParser(YamlDeserializer())
+
+        config = parser.parse_from_dict(
+            {"UNKNOWN": 1, "TRACK": {"UNKNOWN": 2, "IOU": {"UNKNOWN": 3}}}
+        )
+
+        assert config == Config()
+
+    @pytest.mark.parametrize(
+        "key",
+        ["TRACK_HIGH_THRESH", "TRACK_LOW_THRESH", "NEW_TRACK_THRESH", "MATCH_THRESH"],
+    )
+    @pytest.mark.parametrize(
+        "value",
+        [
+            pytest.param(-0.1, id="below-0"),
+            pytest.param(1.1, id="above-1"),
+            pytest.param(float("nan"), id="nan"),
+            pytest.param("0.5", id="string"),
+            pytest.param(True, id="bool"),
+        ],
+    )
+    def test_reject_invalid_bot_sort_threshold(self, key: str, value: object) -> None:
+        parser = ConfigParser(YamlDeserializer())
+
+        with pytest.raises(InvalidOtvisionConfigError, match=key):
+            parser.parse_from_dict(
+                {"TRACK": {"TRACKER_TYPE": "botsort", "BOT_SORT": {key: value}}}
+            )
+
+    @pytest.mark.parametrize(
+        "low_threshold",
+        [
+            pytest.param(_TrackBotSortConfig.track_high_thresh, id="equal"),
+            pytest.param(_TrackBotSortConfig.track_high_thresh + 0.1, id="above"),
+        ],
+    )
+    def test_reject_bot_sort_low_threshold_at_or_above_high(
+        self, low_threshold: float
+    ) -> None:
+        parser = ConfigParser(YamlDeserializer())
+
+        with pytest.raises(
+            InvalidOtvisionConfigError, match="TRACK_LOW_THRESH.*TRACK_HIGH_THRESH"
+        ):
+            parser.parse_from_dict(
+                {
+                    "TRACK": {
+                        "TRACKER_TYPE": "botsort",
+                        "BOT_SORT": {"TRACK_LOW_THRESH": low_threshold},
+                    }
+                }
+            )
+
+    @pytest.mark.parametrize("key", ["T_MIN", "T_MISS_MAX"])
+    @pytest.mark.parametrize(
+        "value",
+        [
+            pytest.param(-1, id="negative"),
+            pytest.param(0.5, id="fraction"),
+            pytest.param(1.0, id="whole-float"),
+            pytest.param("3", id="string"),
+            pytest.param(True, id="bool"),
+        ],
+    )
+    def test_reject_invalid_bot_sort_frame_count(self, key: str, value: object) -> None:
+        parser = ConfigParser(YamlDeserializer())
+
+        with pytest.raises(InvalidOtvisionConfigError, match=key):
+            parser.parse_from_dict(
+                {"TRACK": {"TRACKER_TYPE": "botsort", "BOT_SORT": {key: value}}}
+            )
+
+    @pytest.mark.parametrize("value", [0, "false", None])
+    def test_reject_non_boolean_bot_sort_fuse_score(self, value: object) -> None:
+        parser = ConfigParser(YamlDeserializer())
+
+        with pytest.raises(InvalidOtvisionConfigError, match="FUSE_SCORE"):
+            parser.parse_from_dict(
+                {
+                    "TRACK": {
+                        "TRACKER_TYPE": "botsort",
+                        "BOT_SORT": {"FUSE_SCORE": value},
+                    }
+                }
+            )
 
 
 class TestConfigParserValidateFlushBufferSupportTrackLifecycle:
