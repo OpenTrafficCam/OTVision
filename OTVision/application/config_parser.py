@@ -1,7 +1,9 @@
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from OTVision.application.config import (
+    BOT_SORT,
     COL_WIDTH,
     CONF,
     CONVERT,
@@ -19,6 +21,7 @@ from OTVision.application.config import (
     FONT_SIZE,
     FPS_FROM_FILENAME,
     FRAME_WIDTH,
+    FUSE_SCORE,
     GUI,
     HALF_PRECISION,
     IMG,
@@ -30,6 +33,8 @@ from OTVision.application.config import (
     LOG,
     LOG_LEVEL_CONSOLE,
     LOG_LEVEL_FILE,
+    MATCH_THRESH,
+    NEW_TRACK_THRESH,
     NORMALIZED,
     OUTPUT_FILETYPE,
     OUTPUT_FPS,
@@ -50,6 +55,12 @@ from OTVision.application.config import (
     T_MIN,
     T_MISS_MAX,
     TRACK,
+    TRACK_HIGH_THRESH,
+    TRACK_LOW_THRESH,
+    TRACKER_TYPE,
+    TRACKER_TYPE_BOT_SORT,
+    TRACKER_TYPE_IOU,
+    TRACKER_TYPES,
     TRANSFORM,
     UNDISTORT,
     VID,
@@ -68,6 +79,7 @@ from OTVision.application.config import (
     _GuiConfig,
     _GuiWindowConfig,
     _LogConfig,
+    _TrackBotSortConfig,
     _TrackIouConfig,
     _TransformConfig,
     _UndistortConfig,
@@ -82,6 +94,15 @@ from OTVision.plugin.ffmpeg_video_writer import (
 
 class InvalidOtvisionConfigError(Exception):
     pass
+
+
+def validate_tracker_type(tracker_type: object) -> None:
+    if tracker_type not in TRACKER_TYPES:
+        valid_options = ", ".join(TRACKER_TYPES)
+        raise InvalidOtvisionConfigError(
+            f"Unknown TRACK.TRACKER_TYPE {tracker_type!r}. "
+            f"Valid options: {valid_options}."
+        )
 
 
 class ConfigParser:
@@ -242,20 +263,53 @@ class ConfigParser:
         return start_time
 
     def parse_track_config(self, data: dict) -> TrackConfig:
+        tracker_type = data.get(TRACKER_TYPE, TrackConfig.tracker_type)
+        validate_tracker_type(tracker_type)
+        self._validate_tracker_config_block(data, tracker_type)
+
         iou_config_dict = data.get(IOU)
         iou_config = (
             self.parse_track_iou_config(iou_config_dict)
             if iou_config_dict
             else TrackConfig.iou
         )
+        bot_sort_config_dict = data.get(BOT_SORT)
+        bot_sort_config = self._parse_track_bot_sort_config(bot_sort_config_dict)
         sources = self.parse_sources(data.get(PATHS, []))
 
         return TrackConfig(
-            sources,
-            data.get(RUN_CHAINED, TrackConfig.run_chained),
-            iou_config,
-            data.get(OVERWRITE, TrackConfig.overwrite),
+            paths=sources,
+            run_chained=data.get(RUN_CHAINED, TrackConfig.run_chained),
+            iou=iou_config,
+            overwrite=data.get(OVERWRITE, TrackConfig.overwrite),
+            bot_sort=bot_sort_config,
+            tracker_type=tracker_type,
         )
+
+    @staticmethod
+    def _validate_tracker_config_block(data: dict, tracker_type: str) -> None:
+        has_iou = IOU in data
+        has_bot_sort = BOT_SORT in data
+        default_note = "" if TRACKER_TYPE in data else " (default)"
+        active_block = BOT_SORT if tracker_type == TRACKER_TYPE_BOT_SORT else IOU
+        if has_iou and has_bot_sort:
+            raise InvalidOtvisionConfigError(
+                f"TRACK cannot contain both {IOU} and {BOT_SORT} blocks. "
+                f"Keep only TRACK.{active_block} "
+                f"(TRACK.{TRACKER_TYPE} is {tracker_type!r}{default_note})."
+            )
+        if tracker_type == TRACKER_TYPE_IOU and has_bot_sort:
+            raise InvalidOtvisionConfigError(
+                f"TRACK.{BOT_SORT} cannot be set when TRACK.{TRACKER_TYPE} is "
+                f"{TRACKER_TYPE_IOU!r}{default_note}. Remove TRACK.{BOT_SORT}, "
+                f"or set TRACK.{TRACKER_TYPE} to {TRACKER_TYPE_BOT_SORT!r}."
+            )
+        if tracker_type == TRACKER_TYPE_BOT_SORT and has_iou:
+            raise InvalidOtvisionConfigError(
+                f"TRACK.{IOU} cannot be set when TRACK.{TRACKER_TYPE} is "
+                f"{TRACKER_TYPE_BOT_SORT!r}. Remove TRACK.{IOU}, or set "
+                f"TRACK.{TRACKER_TYPE} to {TRACKER_TYPE_IOU!r}."
+            )
 
     def parse_track_iou_config(self, data: dict) -> _TrackIouConfig:
         return _TrackIouConfig(
@@ -265,6 +319,66 @@ class ConfigParser:
             data.get(T_MIN, _TrackIouConfig.t_min),
             data.get(T_MISS_MAX, _TrackIouConfig.t_miss_max),
         )
+
+    def _parse_track_bot_sort_config(self, data: object) -> _TrackBotSortConfig:
+        if data is None:
+            data = {}
+        if not isinstance(data, Mapping):
+            raise InvalidOtvisionConfigError("TRACK.BOT_SORT must be a mapping.")
+
+        defaults = TrackConfig.bot_sort
+        known_keys = defaults.to_dict()
+        for key in data:
+            if key not in known_keys:
+                raise InvalidOtvisionConfigError(
+                    f"Unknown key in TRACK.BOT_SORT: {key!r}."
+                )
+
+        config = _TrackBotSortConfig(
+            t_min=data.get(T_MIN, defaults.t_min),
+            t_miss_max=data.get(T_MISS_MAX, defaults.t_miss_max),
+            track_high_thresh=data.get(TRACK_HIGH_THRESH, defaults.track_high_thresh),
+            track_low_thresh=data.get(TRACK_LOW_THRESH, defaults.track_low_thresh),
+            new_track_thresh=data.get(NEW_TRACK_THRESH, defaults.new_track_thresh),
+            match_thresh=data.get(MATCH_THRESH, defaults.match_thresh),
+            fuse_score=data.get(FUSE_SCORE, defaults.fuse_score),
+        )
+        self.validate_track_bot_sort_config(config)
+        return config
+
+    @staticmethod
+    def validate_track_bot_sort_config(config: _TrackBotSortConfig) -> None:
+        for key, value in ((T_MIN, config.t_min), (T_MISS_MAX, config.t_miss_max)):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise InvalidOtvisionConfigError(
+                    f"TRACK.BOT_SORT.{key} must be a non-negative integer."
+                )
+
+        thresholds = (
+            (TRACK_HIGH_THRESH, config.track_high_thresh),
+            (TRACK_LOW_THRESH, config.track_low_thresh),
+            (NEW_TRACK_THRESH, config.new_track_thresh),
+            (MATCH_THRESH, config.match_thresh),
+        )
+        for key, threshold in thresholds:
+            if (
+                isinstance(threshold, bool)
+                or not isinstance(threshold, (int, float))
+                or not 0 <= threshold <= 1
+            ):
+                raise InvalidOtvisionConfigError(
+                    f"TRACK.BOT_SORT.{key} must be a number between 0 and 1."
+                )
+
+        if config.track_low_thresh >= config.track_high_thresh:
+            raise InvalidOtvisionConfigError(
+                "TRACK.BOT_SORT.TRACK_LOW_THRESH must be less than TRACK_HIGH_THRESH."
+            )
+
+        if not isinstance(config.fuse_score, bool):
+            raise InvalidOtvisionConfigError(
+                "TRACK.BOT_SORT.FUSE_SCORE must be a boolean."
+            )
 
     def parse_undistort_config(self, data: dict) -> _UndistortConfig:
         return _UndistortConfig(
@@ -316,7 +430,8 @@ class ConfigParser:
     def validate_config(self, config: Config) -> None:
         self.validate_flush_buffer_support_track_lifecycle(config)
 
-    def validate_flush_buffer_support_track_lifecycle(self, config: Config) -> None:
+    @staticmethod
+    def validate_flush_buffer_support_track_lifecycle(config: Config) -> None:
         """Validate that the flush buffer size supports complete track lifecycle.
 
         In streaming mode, the flush buffer size must be larger than the tracking
