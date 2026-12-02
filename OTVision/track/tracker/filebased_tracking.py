@@ -27,7 +27,6 @@ log = logging.getLogger(LOGGER_NAME)
 
 
 class ChunkBasedTracker(Tracker):
-
     def __init__(self, tracker: Tracker, chunkParser: ChunkParser) -> None:
         super().__init__()
         self._chunk_parser = chunkParser
@@ -39,6 +38,9 @@ class ChunkBasedTracker(Tracker):
         id_generator: IdGenerator,
     ) -> TrackedFrame:
         return self._tracker.track_frame(frames, id_generator)
+
+    def reset(self) -> None:
+        self._tracker.reset()
 
     async def track_chunk(
         self,
@@ -75,7 +77,6 @@ IdGeneratorFactory = Callable[[FrameGroup], IdGenerator]
 
 
 class GroupedFilesTracker(ChunkBasedTracker):
-
     def __init__(
         self,
         tracker: Tracker,
@@ -100,6 +101,7 @@ class GroupedFilesTracker(ChunkBasedTracker):
 
         frame_offset = 0  # frame no starts a 0 for each frame group
         id_generator = self._id_generator_of(group)  # new id generator per group
+        self.reset()  # tracks must not continue from the previous group
         file_stream = peekable(
             tqdm(
                 group.files,
@@ -147,11 +149,10 @@ class GroupedFilesTracker(ChunkBasedTracker):
 
 
 class UnfinishedChunksBuffer(UnfinishedTracksBuffer[TrackedChunk, FinishedChunk]):
-
     def __init__(
         self,
         tracker: GroupedFilesTracker,
-        keep_discarded: bool = False,
+        keep_discarded: bool | Callable[[], bool] = False,
     ) -> None:
         super().__init__(keep_discarded)
         self.tracker = tracker
