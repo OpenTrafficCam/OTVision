@@ -1,7 +1,7 @@
 from argparse import ArgumentParser
 from functools import cached_property
 
-from OTVision.application.config import Config
+from OTVision.application.config import TRACKER_TYPE_IOU, Config
 from OTVision.application.config_parser import ConfigParser
 from OTVision.application.configure_logger import ConfigureLogger
 from OTVision.application.get_config import GetConfig
@@ -30,11 +30,11 @@ from OTVision.track.parser.frame_group_parser_plugins import (
     TimeThresholdFrameGroupParser,
 )
 from OTVision.track.track import OtvisionTrack
+from OTVision.track.tracker.configured_tracker import create_tracker
 from OTVision.track.tracker.filebased_tracking import (
     GroupedFilesTracker,
     UnfinishedChunksBuffer,
 )
-from OTVision.track.tracker.tracker_plugin_iou import IouTracker
 
 
 class TrackBuilder:
@@ -90,9 +90,8 @@ class TrackBuilder:
 
     @cached_property
     def tracker(self) -> GroupedFilesTracker:
-        tracker = IouTracker(get_current_config=self.get_current_config)
         return GroupedFilesTracker(
-            tracker=tracker,
+            tracker=create_tracker(self.get_current_config),
             chunk_parser=self.chunk_parser,
             frame_group_parser=self.frame_group_parser,
             id_generator_factory=lambda _: track_id_generator(),
@@ -100,7 +99,12 @@ class TrackBuilder:
 
     @cached_property
     def unfinished_chunks_buffer(self) -> UnfinishedChunksBuffer:
-        return UnfinishedChunksBuffer(tracker=self.tracker, keep_discarded=True)
+        return UnfinishedChunksBuffer(
+            tracker=self.tracker,
+            keep_discarded=lambda: (
+                self.get_current_config.get().track.tracker_type == TRACKER_TYPE_IOU
+            ),
+        )
 
     @cached_property
     def track_exporter(self) -> FinishedTracksExporter:
