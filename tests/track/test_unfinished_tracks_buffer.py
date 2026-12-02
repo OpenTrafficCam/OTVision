@@ -1,10 +1,4 @@
-"""Tests for UnfinishedTracksBuffer.
-
-Reproduces the KeyError that occurs when finishing the remaining containers
-at the end of track_and_finish: a track id present in detections of a
-still-unfinished container gets evicted from _merged_last_track_frame too
-eagerly during a prior _finish_containers call.
-"""
+"""Tests for UnfinishedTracksBuffer."""
 
 from dataclasses import dataclass, field
 from typing import AsyncIterator
@@ -20,23 +14,21 @@ from OTVision.track.model.tracking_interfaces import UnfinishedTracksBuffer
 class MockContainer:
     name: str
     last_frame: FrameNo
-    # mapping of track_id -> last frame number where that track was observed
-    # in this container (only for tracks with detections in this container).
+    # track_id -> last frame in this container where the track was observed
     last_track_frame: dict[TrackId, FrameNo] = field(default_factory=dict)
-    observed_tracks: set[TrackId] = field(default_factory=set)
     finished_tracks: set[TrackId] = field(default_factory=set)
     discarded_tracks: set[TrackId] = field(default_factory=set)
 
     @property
-    def unfinished_tracks(self) -> set[TrackId]:
-        return self.observed_tracks - self.finished_tracks - self.discarded_tracks
+    def observed_tracks(self) -> set[TrackId]:
+        return set(self.last_track_frame)
 
 
 @dataclass
 class FinishedMockContainer:
     name: str
-    # tuples of (frame_no, track_id, is_last) recorded via the is_last callback
-    is_last_calls: list[tuple[FrameNo, TrackId, bool]]
+    # (track_id, frame_no) -> result of the is_last callback
+    is_last: dict[tuple[TrackId, FrameNo], bool]
 
 
 class MockBuffer(UnfinishedTracksBuffer[MockContainer, FinishedMockContainer]):
@@ -46,7 +38,11 @@ class MockBuffer(UnfinishedTracksBuffer[MockContainer, FinishedMockContainer]):
         return container.last_track_frame
 
     def _get_unfinished_tracks(self, container: MockContainer) -> set[TrackId]:
-        return set(container.unfinished_tracks)
+        return (
+            container.observed_tracks
+            - container.finished_tracks
+            - container.discarded_tracks
+        )
 
     def _get_observed_tracks(self, container: MockContainer) -> set[TrackId]:
         return container.observed_tracks
@@ -67,102 +63,56 @@ class MockBuffer(UnfinishedTracksBuffer[MockContainer, FinishedMockContainer]):
         discarded_tracks: set[TrackId],
         keep_discarded: bool,
     ) -> FinishedMockContainer:
-        calls: list[tuple[FrameNo, TrackId, bool]] = []
-        for track_id, frame_no in container.last_track_frame.items():
-            result = is_last(frame_no, track_id)
-            calls.append((frame_no, track_id, result))
-        return FinishedMockContainer(name=container.name, is_last_calls=calls)
+        return FinishedMockContainer(
+            name=container.name,
+            is_last={
+                (track_id, frame_no): is_last(frame_no, track_id)
+                for track_id, frame_no in container.last_track_frame.items()
+            },
+        )
 
 
-async def _astream(items: list[MockContainer]) -> AsyncIterator[MockContainer]:
+async def _stream(*items: MockContainer) -> AsyncIterator[MockContainer]:
     for item in items:
         yield item
 
 
+# Last frame of each chunk. Tracks are observed at their chunk's last frame.
+END_A, END_B, END_C, END_D, END_E = 10, 100, 200, 300, 400
+
+# Only seen in A and finished in B. This is the track that used to be evicted.
+EVICTED = 1
+# Seen in A and B, finished in C. Finishing it makes B ready before A.
+CONTINUED = 2
+# Only seen in A, finished in D. Keeps A unfinished while B is finished.
+BLOCKING = 3
+# Only seen in C, finished in E.
+LATE = 4
+
+
 @pytest.mark.asyncio
-async def test_keyerror_when_track_evicted_before_container_finishes() -> None:
-    """Reproduces the production KeyError.
+async def test_no_keyerror_when_track_evicted_before_container_finishes() -> None:
+    """Regression test for a KeyError in _finish_containers (OP#9887).
 
-    Scenario:
-        - Chunk A: observes tracks 544, 999 and X. None finished yet.
-        - Chunk B: observes track 999 only; marks 544 as finished (the IOU
-          tracker decided 544 is gone but did not observe 544 again).
-        - Chunk C: observes a new track 777; marks 999 as finished. Track X
-          (from A) is still unfinished.
-        - Chunk D: marks X as finished.
-        - Chunk E (last): marks 777 as finished, has no observations.
-
-    Trace of the bug:
-        When chunk C is processed, chunk B's only unfinished track (999) is
-        finished, so chunk B becomes ready alone. _finish_containers([B])
-        runs with last_frame_of_container = chunk B's last frame, and evicts
-        track 544's entry (frame 10 <= chunk B's last frame). Chunk A is
-        still unfinished because of track X. Later when X is finished, chunk
-        A becomes ready and the finish call performs is_last(10, 544) ->
-        KeyError because 544 was evicted.
+    Chunk B becomes ready (CONTINUED finishes in C) while chunk A is still
+    waiting on BLOCKING. Finishing B used to evict EVICTED (END_A <= END_B)
+    from _merged_last_track_frame, so finishing A later raised KeyError on
+    is_last(END_A, EVICTED).
     """
-    chunk_a = MockContainer(
-        name="A",
-        last_frame=10,
-        last_track_frame={544: 10, 999: 10, 111: 10},
-        observed_tracks={544, 999, 111},
-        finished_tracks=set(),
-        discarded_tracks=set(),
-    )
-    chunk_b = MockContainer(
-        name="B",
-        last_frame=100,
-        last_track_frame={999: 100},
-        observed_tracks={999},
-        finished_tracks={544},
-        discarded_tracks=set(),
-    )
-    chunk_c = MockContainer(
-        name="C",
-        last_frame=200,
-        last_track_frame={777: 200},
-        observed_tracks={777},
-        finished_tracks={999},
-        discarded_tracks=set(),
-    )
-    chunk_d = MockContainer(
-        name="D",
-        last_frame=300,
-        last_track_frame={},
-        observed_tracks=set(),
-        finished_tracks={111},
-        discarded_tracks=set(),
-    )
-    chunk_e = MockContainer(
-        name="E",
-        last_frame=400,
-        last_track_frame={},
-        observed_tracks=set(),
-        finished_tracks={777},
-        discarded_tracks=set(),
-    )
+    chunks = [
+        MockContainer("A", END_A, {EVICTED: END_A, CONTINUED: END_A, BLOCKING: END_A}),
+        MockContainer("B", END_B, {CONTINUED: END_B}, finished_tracks={EVICTED}),
+        MockContainer("C", END_C, {LATE: END_C}, finished_tracks={CONTINUED}),
+        MockContainer("D", END_D, finished_tracks={BLOCKING}),
+        MockContainer("E", END_E, finished_tracks={LATE}),
+    ]
 
     buffer = MockBuffer(keep_discarded=True)
+    finished = {f.name: f async for f in buffer.track_and_finish(_stream(*chunks))}
 
-    finished: list[FinishedMockContainer] = []
-    async for f in buffer.track_and_finish(
-        _astream([chunk_a, chunk_b, chunk_c, chunk_d, chunk_e])
-    ):
-        finished.append(f)
-
-    finished_by_name = {f.name: f for f in finished}
-    assert set(finished_by_name.keys()) == {"A", "B", "C", "D", "E"}
-
-    # chunk A's detection of 544 (frame 10) should be flagged is_last=True
-    # because that is the last (and only) observation of 544.
-    a_calls = {
-        (tid, frame): is_last
-        for frame, tid, is_last in finished_by_name["A"].is_last_calls
+    assert finished.keys() == {"A", "B", "C", "D", "E"}
+    assert finished["A"].is_last == {
+        (EVICTED, END_A): True,
+        (CONTINUED, END_A): False,  # seen again in B
+        (BLOCKING, END_A): True,
     }
-    assert a_calls[(544, 10)] is True
-    # chunk A's detection of 999 (frame 10) should be flagged is_last=False
-    # because 999 was observed again at frame 100 in chunk B.
-    assert a_calls[(999, 10)] is False
-    # chunk A's detection of 111 (frame 10) — not observed elsewhere, so it is
-    # the last frame for that track.
-    assert a_calls[(111, 10)] is True
