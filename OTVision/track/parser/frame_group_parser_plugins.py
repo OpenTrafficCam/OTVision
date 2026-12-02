@@ -89,18 +89,10 @@ class TimeThresholdFrameGroupParser(FrameGroupParser):
             if last_group.hostname != current_group.hostname:
                 merged_groups.append(last_group)
                 last_group = current_group
-            elif (
-                last_clip_start < current_group.start_date
-                and -self._time_without_frames
-                <= (current_group.start_date - last_group.end_date)
-                <= self._time_without_frames
+            elif last_clip_start < current_group.start_date and self._is_continuation(
+                last_group, current_group
             ):
-                # A negative gap is a nominal overlap: consecutive OTCamera clips
-                # start exactly on the slot boundary, but a clip's serialized
-                # length is rounded to whole seconds and can overshoot the next
-                # start by one second. The frames are not duplicated, so such
-                # clips belong to one recording stream (issue #535). Clips with
-                # the same start are duplicates, not a continuation.
+                # Clips with the same start are duplicates, not a continuation.
                 last_group = last_group.merge(current_group)
             else:
                 merged_groups.append(last_group)
@@ -108,3 +100,18 @@ class TimeThresholdFrameGroupParser(FrameGroupParser):
             last_clip_start = current_group.start_date
         merged_groups.append(last_group)
         return merged_groups
+
+    def _is_continuation(self, previous: FrameGroup, current: FrameGroup) -> bool:
+        """Check whether `current` continues the recording stream of `previous`.
+
+        The gap between both groups may be positive (a pause between the clips)
+        or negative (the clips overlap). Both are tolerated up to
+        `time_without_frames`.
+
+        An overlap is only nominal: consecutive OTCamera clips start exactly on
+        the slot boundary, but a clip's serialized length is rounded to whole
+        seconds and can overshoot the next start by one second. The frames are
+        not duplicated, so such clips belong to one recording stream (issue #535).
+        """
+        gap = current.start_date - previous.end_date
+        return abs(gap) <= self._time_without_frames
