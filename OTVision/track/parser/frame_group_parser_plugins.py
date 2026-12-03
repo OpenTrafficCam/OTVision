@@ -3,7 +3,10 @@ from pathlib import Path
 
 from OTVision.application.config import TrackConfig
 from OTVision.application.get_current_config import GetCurrentConfig
-from OTVision.application.track.ottrk import create_ottrk_metadata_entry
+from OTVision.application.track.ottrk import (
+    create_ottrk_metadata_entry,
+    create_tracker_metadata,
+)
 from OTVision.detect.otdet import (
     extract_expected_duration_from_otdet,
     extract_hostname_from_otdet,
@@ -68,11 +71,7 @@ class TimeThresholdFrameGroupParser(FrameGroupParser):
             ottrk_metadata = create_ottrk_metadata_entry(
                 start_date=frame_group.start_date,
                 end_date=frame_group.end_date,
-                sigma_l=self.config.sigma_l,
-                sigma_h=self.config.sigma_h,
-                sigma_iou=self.config.sigma_iou,
-                t_min=self.config.t_min,
-                t_miss_max=self.config.t_miss_max,
+                tracker_metadata=create_tracker_metadata(self.config),
             )
             metadata.update(ottrk_metadata)
 
@@ -85,18 +84,34 @@ class TimeThresholdFrameGroupParser(FrameGroupParser):
         merged_groups = []
         sorted_groups = sorted(frame_groups, key=lambda group: group.start_date)
         last_group = sorted_groups[0]
+        last_clip_start = last_group.start_date
         for current_group in sorted_groups[1:]:
             if last_group.hostname != current_group.hostname:
                 merged_groups.append(last_group)
                 last_group = current_group
-            elif (
-                timedelta(seconds=0)
-                <= (current_group.start_date - last_group.end_date)
-                <= self._time_without_frames
+            elif last_clip_start < current_group.start_date and self._is_continuation(
+                last_group, current_group
             ):
+                # Clips with the same start are duplicates, not a continuation.
                 last_group = last_group.merge(current_group)
             else:
                 merged_groups.append(last_group)
                 last_group = current_group
+            last_clip_start = current_group.start_date
         merged_groups.append(last_group)
         return merged_groups
+
+    def _is_continuation(self, previous: FrameGroup, current: FrameGroup) -> bool:
+        """Check whether `current` continues the recording stream of `previous`.
+
+        The gap between both groups may be positive (a pause between the clips)
+        or negative (the clips overlap). Both are tolerated up to
+        `time_without_frames`.
+
+        An overlap is only nominal: consecutive OTCamera clips start exactly on
+        the slot boundary, but a clip's serialized length is rounded to whole
+        seconds and can overshoot the next start by one second. The frames are
+        not duplicated, so such clips belong to one recording stream (issue #535).
+        """
+        gap = current.start_date - previous.end_date
+        return abs(gap) <= self._time_without_frames

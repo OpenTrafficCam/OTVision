@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from typing import AsyncIterator, Generic, Iterator, TypeVar
 
 from OTVision.domain.detection import TrackId
@@ -59,6 +60,15 @@ class Tracker(ABC):
         """
         pass
 
+    @abstractmethod
+    def reset(self) -> None:
+        """Forget all tracking state, so that the next frame starts fresh.
+
+        Called at the start of each frame group. Tracks of one group must not
+        continue into the next one.
+        """
+        pass
+
 
 C = TypeVar("C")  # Detection container: e.g. TrackedFrame or TrackedChunk
 F = TypeVar("F")  # Finished container: e.g. FinishedFrame or FinishedChunk
@@ -78,11 +88,11 @@ class UnfinishedTracksBuffer(ABC, Generic[C, F]):
             (e.g. TrackedFrame or TrackedChunk)
         Generic (F): generic type of FinishedDetection container
             (e.g. FinishedFrame or FinishedChunk)
-        keep_discarded (bool): whether detections marked as discarded should
-            be kept of filtered when finishing them. Defaults to False.
+        keep_discarded: whether to keep discarded detections, or a function that
+            returns the policy when the buffer finishes containers.
     """
 
-    def __init__(self, keep_discarded: bool = False) -> None:
+    def __init__(self, keep_discarded: bool | Callable[[], bool] = False) -> None:
         self._keep_discarded = keep_discarded
         self._unfinished_containers: list[tuple[C, set[TrackId]]] = list()
         self._merged_last_track_frame: dict[TrackId, FrameNo] = dict()
@@ -223,6 +233,8 @@ class UnfinishedTracksBuffer(ABC, Generic[C, F]):
 
         finished_containers = self._finish_containers(remaining_containers)
         self._merged_last_track_frame = dict()
+        # Track ids restart with the next stream, so no discarded id may remain.
+        self._discarded_tracks = set()
         for finished_container in finished_containers:
             yield finished_container
 
@@ -233,16 +245,24 @@ class UnfinishedTracksBuffer(ABC, Generic[C, F]):
         def is_last(frame_no: FrameNo, track_id: TrackId) -> bool:
             return frame_no == self._merged_last_track_frame[track_id]
 
-        keep = self._keep_discarded
+        keep = (
+            self._keep_discarded()
+            if callable(self._keep_discarded)
+            else self._keep_discarded
+        )
         discarded = self._discarded_tracks
 
         finished_containers: list[F] = [
             self._finish(c, is_last, discarded, keep) for c in containers
         ]
 
-        # todo check if there are edge cases where track ids in merged_last_track_frame
-        # have frame no below containers last frame,
-        # but might appear in following containers
+        # Track ids still observed by any container in _unfinished_containers
+        # must be preserved: those containers will eventually be finished and
+        # their detections need to look up the track's last frame.
+        tracks_still_needed: set[TrackId] = set()
+        for c, _ in self._unfinished_containers:
+            tracks_still_needed.update(self._get_observed_tracks(c))
+
         last_frame_of_container = max(
             self._get_last_frame_of_container(c) for c in containers
         )
@@ -250,6 +270,7 @@ class UnfinishedTracksBuffer(ABC, Generic[C, F]):
             track_id
             for track_id, frame_no in self._merged_last_track_frame.items()
             if frame_no <= last_frame_of_container
+            and track_id not in tracks_still_needed
         ]
 
         self._merged_last_track_frame = {
