@@ -63,7 +63,6 @@ _SCRIPTED: dict[str, Callable[[], _ScriptedFrames]] = {
 }
 _CASES = [*_RECORDINGS, *_SCRIPTED]
 
-_ORACLE_UNSCALED_FRAME_RATE = 30
 # Columns of a BOTSORT.update row: x1, y1, x2, y2, track id, score, class, index.
 _ORACLE_TRACK_ID_COLUMN = 4
 _ORACLE_CLASS_COLUMN = 6
@@ -206,8 +205,7 @@ def test_update_bot_sort_parity(case: str, test_data_dir: Path) -> None:
         with_reid=False,
         model="auto",
     )
-    # BOTSORT scales track_buffer by frame_rate / 30, so 30 keeps it unchanged.
-    tracker = BOTSORT(args=args, frame_rate=_ORACLE_UNSCALED_FRAME_RATE)
+    tracker = BOTSORT(args=args)
 
     rows: list[list[int | None]] = []
     for frame in _frames(case, test_data_dir):
