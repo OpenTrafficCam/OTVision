@@ -1640,7 +1640,7 @@ requires-dist = [
     { name = "pandas", specifier = "==3.1.1" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "scipy", specifier = "==1.17.1" },
-    { name = "tensorrt-cu13", marker = "platform_machine == 'x86_64' and sys_platform != 'darwin' and extra == 'inference-cuda'", specifier = "==11.4.0.106", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
+    { name = "tensorrt-cu13", marker = "platform_machine == 'x86_64' and sys_platform != 'darwin' and extra == 'inference-cuda'", specifier = "==11.5.0.63", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
     { name = "tensorrt-cu13-bindings", marker = "platform_machine == 'x86_64' and sys_platform != 'darwin' and extra == 'inference-cuda'", specifier = "==11.4.0.106", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
     { name = "tensorrt-cu13-libs", marker = "platform_machine == 'x86_64' and sys_platform != 'darwin' and extra == 'inference-cuda'", specifier = "==11.5.0.63", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
     { name = "torch", marker = "platform_machine == 'x86_64' and sys_platform == 'darwin' and extra == 'inference-cuda'", specifier = "==2.14.1", index = "https://download.pytorch.org/whl/cpu" },
@@ -2375,13 +2375,13 @@ wheels = [
 
 [[package]]
 name = "tensorrt-cu13"
-version = "11.4.0.106"
+version = "11.5.0.63"
 source = { registry = "https://pypi.nvidia.com/" }
 dependencies = [
     { name = "tensorrt-cu13-bindings", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
     { name = "tensorrt-cu13-libs", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
-sdist = { url = "https://pypi.nvidia.com/tensorrt-cu13/tensorrt_cu13-11.4.0.106.tar.gz", hash = "sha256:ae8489f9e0b9593eaa67ced3422864f5d5d597bbcb2caafb58f8afb293977271" }
+sdist = { url = "https://pypi.nvidia.com/tensorrt-cu13/tensorrt_cu13-11.5.0.63.tar.gz", hash = "sha256:4c76804934c95650235d4d982d82a7778d5eac2b94455ab742c8bada9cfa252d" }
 
 [[package]]
 name = "tensorrt-cu13-bindings"
