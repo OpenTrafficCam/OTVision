@@ -1643,9 +1643,9 @@ requires-dist = [
     { name = "pandas", specifier = "==3.1.1" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "scipy", specifier = "==1.17.1" },
-    { name = "tensorrt-cu13", marker = "platform_machine == 'x86_64' and ((sys_platform != 'darwin' and sys_platform != 'win32' and extra == 'inference-cuda') or (sys_platform == 'win32' and extra == 'inference-cuda')) or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'inference-cuda'", specifier = "==11.4.0.106", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
-    { name = "tensorrt-cu13-bindings", marker = "platform_machine == 'x86_64' and ((sys_platform != 'darwin' and sys_platform != 'win32' and extra == 'inference-cuda') or (sys_platform == 'win32' and extra == 'inference-cuda')) or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'inference-cuda'", specifier = "==11.4.0.106", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
-    { name = "tensorrt-cu13-libs", marker = "platform_machine == 'x86_64' and ((sys_platform != 'darwin' and sys_platform != 'win32' and extra == 'inference-cuda') or (sys_platform == 'win32' and extra == 'inference-cuda')) or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'inference-cuda'", specifier = "==11.4.0.106", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
+    { name = "tensorrt-cu13", marker = "platform_machine == 'x86_64' and ((sys_platform != 'darwin' and sys_platform != 'win32' and extra == 'inference-cuda') or (sys_platform == 'win32' and extra == 'inference-cuda')) or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'inference-cuda'", specifier = "==11.5.0.63", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
+    { name = "tensorrt-cu13-bindings", marker = "platform_machine == 'x86_64' and ((sys_platform != 'darwin' and sys_platform != 'win32' and extra == 'inference-cuda') or (sys_platform == 'win32' and extra == 'inference-cuda')) or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'inference-cuda'", specifier = "==11.5.0.63", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
+    { name = "tensorrt-cu13-libs", marker = "platform_machine == 'x86_64' and ((sys_platform != 'darwin' and sys_platform != 'win32' and extra == 'inference-cuda') or (sys_platform == 'win32' and extra == 'inference-cuda')) or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'inference-cuda'", specifier = "==11.5.0.63", index = "https://pypi.nvidia.com/", conflict = { package = "otvision", extra = "inference-cuda" } },
     { name = "torch", marker = "platform_machine == 'x86_64' and sys_platform == 'darwin' and extra == 'inference-cuda'", specifier = "==2.14.1", index = "https://download.pytorch.org/whl/cpu" },
     { name = "torch", marker = "sys_platform == 'darwin' and extra == 'inference-cpu'", specifier = "==2.14.1", index = "https://download.pytorch.org/whl/cpu" },
     { name = "torch", marker = "platform_machine == 'x86_64' and ((sys_platform != 'darwin' and sys_platform != 'win32' and extra == 'inference-cuda') or (sys_platform == 'win32' and extra == 'inference-cuda')) or platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'inference-cuda'", specifier = "==2.14.1", index = "https://download.pytorch.org/whl/cu130", conflict = { package = "otvision", extra = "inference-cuda" } },
@@ -1660,8 +1660,8 @@ requires-dist = [
     { name = "torchvision", marker = "sys_platform == 'win32' and extra == 'inference-cpu'", specifier = "==0.29.1", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "otvision", extra = "inference-cpu" } },
     { name = "tqdm", specifier = "==4.70.1" },
     { name = "ujson", specifier = "==6.1.0" },
-    { name = "ultralytics", marker = "(platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'inference-cuda') or (platform_machine == 'x86_64' and extra == 'inference-cuda')", specifier = "==8.4.213" },
-    { name = "ultralytics", marker = "extra == 'inference-cpu'", specifier = "==8.4.213" },
+    { name = "ultralytics", marker = "(platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'inference-cuda') or (platform_machine == 'x86_64' and extra == 'inference-cuda')", specifier = "==8.4.218" },
+    { name = "ultralytics", marker = "extra == 'inference-cpu'", specifier = "==8.4.218" },
 ]
 provides-extras = ["inference-cpu", "inference-cuda"]
 
@@ -2378,37 +2378,37 @@ wheels = [
 
 [[package]]
 name = "tensorrt-cu13"
-version = "11.4.0.106"
+version = "11.5.0.63"
 source = { registry = "https://pypi.nvidia.com/" }
 dependencies = [
     { name = "tensorrt-cu13-bindings", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
     { name = "tensorrt-cu13-libs", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
-sdist = { url = "https://pypi.nvidia.com/tensorrt-cu13/tensorrt_cu13-11.4.0.106.tar.gz", hash = "sha256:ae8489f9e0b9593eaa67ced3422864f5d5d597bbcb2caafb58f8afb293977271" }
+sdist = { url = "https://pypi.nvidia.com/tensorrt-cu13/tensorrt_cu13-11.5.0.63.tar.gz", hash = "sha256:4c76804934c95650235d4d982d82a7778d5eac2b94455ab742c8bada9cfa252d" }
 
 [[package]]
 name = "tensorrt-cu13-bindings"
-version = "11.4.0.106"
+version = "11.5.0.63"
 source = { registry = "https://pypi.nvidia.com/" }
 wheels = [
-    { url = "https://pypi.nvidia.com/tensorrt-cu13-bindings/tensorrt_cu13_bindings-11.4.0.106-cp312-none-manylinux_2_28_x86_64.whl", hash = "sha256:5fc7a6c412881f7212030893bd5531b1a0ff415c72c7678dfe4ead7a7765b38d" },
-    { url = "https://pypi.nvidia.com/tensorrt-cu13-bindings/tensorrt_cu13_bindings-11.4.0.106-cp312-none-manylinux_2_35_aarch64.whl", hash = "sha256:b5e20f07857f1065ecc80cfb319acf62bd39755b512baa8e1932014edf1aab6c" },
-    { url = "https://pypi.nvidia.com/tensorrt-cu13-bindings/tensorrt_cu13_bindings-11.4.0.106-cp312-none-win_amd64.whl", hash = "sha256:29f4a027db683f5b86824cc7df79d357a1b6f3b8401761ef6497c1ae81f21dc3" },
-    { url = "https://pypi.nvidia.com/tensorrt-cu13-bindings/tensorrt_cu13_bindings-11.4.0.106-cp312-none-win_arm64.whl", hash = "sha256:33d4eb012c0e573dadf63e564dea25c357bb34bd2a6b0cad00e1b6baf82bef45" },
+    { url = "https://pypi.nvidia.com/tensorrt-cu13-bindings/tensorrt_cu13_bindings-11.5.0.63-cp312-none-manylinux_2_28_x86_64.whl", hash = "sha256:fb210dd6fd291c57c449f18a4ae5fffd1ccd6598bd2ccc420e51d253fbb9d16a" },
+    { url = "https://pypi.nvidia.com/tensorrt-cu13-bindings/tensorrt_cu13_bindings-11.5.0.63-cp312-none-manylinux_2_35_aarch64.whl", hash = "sha256:a92154698ad0665896cad29974ef8d0b9f4fac8528bc9420e57a64b773eff3db" },
+    { url = "https://pypi.nvidia.com/tensorrt-cu13-bindings/tensorrt_cu13_bindings-11.5.0.63-cp312-none-win_amd64.whl", hash = "sha256:f33ec48e513dc3c68a075b109f50893c06968d42a615b6b05047345fda39ca0f" },
+    { url = "https://pypi.nvidia.com/tensorrt-cu13-bindings/tensorrt_cu13_bindings-11.5.0.63-cp312-none-win_arm64.whl", hash = "sha256:47e2e72339fb5360388edde49d572fcb55695816e6f788f6f58c919a36fd0cc2" },
 ]
 
 [[package]]
 name = "tensorrt-cu13-libs"
-version = "11.4.0.106"
+version = "11.5.0.63"
 source = { registry = "https://pypi.nvidia.com/" }
 dependencies = [
     { name = "nvidia-cuda-runtime", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and sys_platform == 'win32') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 wheels = [
-    { url = "https://pypi.nvidia.com/tensorrt-cu13-libs/tensorrt_cu13_libs-11.4.0.106-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:c538a1d6203e2f5de0604ddadcf4e1df4099c645e0b58201754fb281f5d562de" },
-    { url = "https://pypi.nvidia.com/tensorrt-cu13-libs/tensorrt_cu13_libs-11.4.0.106-py3-none-manylinux_2_35_aarch64.whl", hash = "sha256:1d521cda14e86b8785ccd85de9ce47de61db04837f802a677d497d95d4d2343c" },
-    { url = "https://pypi.nvidia.com/tensorrt-cu13-libs/tensorrt_cu13_libs-11.4.0.106-py3-none-win_amd64.whl", hash = "sha256:4d6a6e8b644f7f24df686c13809de7935eb3878d2a48cda1c7342c31143d4c16" },
-    { url = "https://pypi.nvidia.com/tensorrt-cu13-libs/tensorrt_cu13_libs-11.4.0.106-py3-none-win_arm64.whl", hash = "sha256:a3231fed4887bed48c1da0c2f7a1b88ca39a5021e80870ab8b86ab99ce9b7391" },
+    { url = "https://pypi.nvidia.com/tensorrt-cu13-libs/tensorrt_cu13_libs-11.5.0.63-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:56f4b6764cf86ed22202234b7a89d22a6b817493ab76f0c9d1a8d55d8497efdc" },
+    { url = "https://pypi.nvidia.com/tensorrt-cu13-libs/tensorrt_cu13_libs-11.5.0.63-py3-none-manylinux_2_35_aarch64.whl", hash = "sha256:40787f61b12232cf53658e8404adadf2315f05d6fa6f52cc294efad6dcd85b97" },
+    { url = "https://pypi.nvidia.com/tensorrt-cu13-libs/tensorrt_cu13_libs-11.5.0.63-py3-none-win_amd64.whl", hash = "sha256:d656f2e523e822993915ef8d7b70557afab69182f19315ddc8c326eacef2d645" },
+    { url = "https://pypi.nvidia.com/tensorrt-cu13-libs/tensorrt_cu13_libs-11.5.0.63-py3-none-win_arm64.whl", hash = "sha256:2fc4e9847c37fd62aa1d078398747a230a1bbe0035e818221722d16d0ae59512" },
 ]
 
 [[package]]
@@ -2739,7 +2739,7 @@ wheels = [
 
 [[package]]
 name = "ultralytics"
-version = "8.4.213"
+version = "8.4.218"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "matplotlib", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 'x86_64' and sys_platform == 'win32' and extra == 'extra-8-otvision-inference-cuda') or (platform_machine == 'x86_64' and extra == 'extra-8-otvision-inference-cuda') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-8-otvision-inference-cuda') or extra == 'extra-8-otvision-inference-cpu'" },
@@ -2759,9 +2759,9 @@ dependencies = [
     { name = "ultralytics-platform", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 'x86_64' and sys_platform == 'win32' and extra == 'extra-8-otvision-inference-cuda') or (platform_machine == 'x86_64' and extra == 'extra-8-otvision-inference-cuda') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-8-otvision-inference-cuda') or extra == 'extra-8-otvision-inference-cpu'" },
     { name = "ultralytics-thop", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 'x86_64' and sys_platform == 'win32' and extra == 'extra-8-otvision-inference-cuda') or (platform_machine == 'x86_64' and extra == 'extra-8-otvision-inference-cuda') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-8-otvision-inference-cuda') or extra == 'extra-8-otvision-inference-cpu'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b4/89/1104bdaeacb415ebbaba86ca88a3a3d66cf41d35eef6bfcfbbee0891b4f6/ultralytics-8.4.213.tar.gz", hash = "sha256:da8a89b3f7998987e51150353d8e05396e6a1aec74a4183d982040fffa125a18", size = 1327028, upload-time = "2026-11-14T18:49:01.932Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/39/3a/f16e16c11546034d04f848b8a28eec36ae59b4d196ffb53701c5ef84c55d/ultralytics-8.4.218.tar.gz", hash = "sha256:250a285602bb765ac8942621722d9bd1b00abd810794c6dccc46a30e303b1995", size = 1333271, upload-time = "2026-11-23T21:56:23.04Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/95/4c/f50af84fd2a245509f819f6b87766e98c6b0fa4ba4b972bdece607c05fda/ultralytics-8.4.213-py3-none-any.whl", hash = "sha256:f785d4505a1f4d55f1f46c6ff27d8ff28154c857c964323c5bf610da7f389a97", size = 1466512, upload-time = "2026-11-14T18:48:57.432Z" },
+    { url = "https://files.pythonhosted.org/packages/ac/ff/e564742497d3b344be3aba69260ba93966feffa6c3de84877c6aa16f89db/ultralytics-8.4.218-py3-none-any.whl", hash = "sha256:ea65ef2804d5085da14c117345fffbc53bff33190a2a8fc17e7524f2c8ab7e2d", size = 1473113, upload-time = "2026-11-23T21:56:18.778Z" },
 ]
 
 [[package]]
