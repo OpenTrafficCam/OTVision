@@ -1657,8 +1657,8 @@ requires-dist = [
     { name = "torchvision", marker = "sys_platform == 'win32' and extra == 'inference-cpu'", specifier = "==0.29.1", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "otvision", extra = "inference-cpu" } },
     { name = "tqdm", specifier = "==4.70.1" },
     { name = "ujson", specifier = "==6.1.0" },
-    { name = "ultralytics", marker = "platform_machine == 'x86_64' and extra == 'inference-cuda'", specifier = "==8.4.213" },
-    { name = "ultralytics", marker = "extra == 'inference-cpu'", specifier = "==8.4.213" },
+    { name = "ultralytics", marker = "platform_machine == 'x86_64' and extra == 'inference-cuda'", specifier = "==8.4.218" },
+    { name = "ultralytics", marker = "extra == 'inference-cpu'", specifier = "==8.4.218" },
 ]
 provides-extras = ["inference-cpu", "inference-cuda"]
 
@@ -2736,7 +2736,7 @@ wheels = [
 
 [[package]]
 name = "ultralytics"
-version = "8.4.213"
+version = "8.4.218"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "matplotlib", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 'x86_64' and sys_platform == 'win32' and extra == 'extra-8-otvision-inference-cuda') or (platform_machine == 'x86_64' and extra == 'extra-8-otvision-inference-cuda') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-8-otvision-inference-cuda') or extra == 'extra-8-otvision-inference-cpu'" },
@@ -2756,9 +2756,9 @@ dependencies = [
     { name = "ultralytics-platform", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 'x86_64' and sys_platform == 'win32' and extra == 'extra-8-otvision-inference-cuda') or (platform_machine == 'x86_64' and extra == 'extra-8-otvision-inference-cuda') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-8-otvision-inference-cuda') or extra == 'extra-8-otvision-inference-cpu'" },
     { name = "ultralytics-thop", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 'x86_64' and sys_platform == 'win32' and extra == 'extra-8-otvision-inference-cuda') or (platform_machine == 'x86_64' and extra == 'extra-8-otvision-inference-cuda') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-8-otvision-inference-cuda') or extra == 'extra-8-otvision-inference-cpu'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b4/89/1104bdaeacb415ebbaba86ca88a3a3d66cf41d35eef6bfcfbbee0891b4f6/ultralytics-8.4.213.tar.gz", hash = "sha256:da8a89b3f7998987e51150353d8e05396e6a1aec74a4183d982040fffa125a18", size = 1327028, upload-time = "2026-11-14T18:49:01.932Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/39/3a/f16e16c11546034d04f848b8a28eec36ae59b4d196ffb53701c5ef84c55d/ultralytics-8.4.218.tar.gz", hash = "sha256:250a285602bb765ac8942621722d9bd1b00abd810794c6dccc46a30e303b1995", size = 1333271, upload-time = "2026-11-23T21:56:23.04Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/95/4c/f50af84fd2a245509f819f6b87766e98c6b0fa4ba4b972bdece607c05fda/ultralytics-8.4.213-py3-none-any.whl", hash = "sha256:f785d4505a1f4d55f1f46c6ff27d8ff28154c857c964323c5bf610da7f389a97", size = 1466512, upload-time = "2026-11-14T18:48:57.432Z" },
+    { url = "https://files.pythonhosted.org/packages/ac/ff/e564742497d3b344be3aba69260ba93966feffa6c3de84877c6aa16f89db/ultralytics-8.4.218-py3-none-any.whl", hash = "sha256:ea65ef2804d5085da14c117345fffbc53bff33190a2a8fc17e7524f2c8ab7e2d", size = 1473113, upload-time = "2026-11-23T21:56:18.778Z" },
 ]
 
 [[package]]
