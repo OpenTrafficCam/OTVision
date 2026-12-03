@@ -1,0 +1,6 @@
+---
+rules:
+  # The "$/" self-repository syntax is not yet supported by actionlint
+  # (also run by super-linter), so keep using "./" for local workflows.
+  self-repository:
+    disable: true
