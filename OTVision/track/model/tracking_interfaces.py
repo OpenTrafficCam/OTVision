@@ -98,6 +98,12 @@ class UnfinishedTracksBuffer(ABC, Generic[C, F]):
         self._merged_last_track_frame: dict[TrackId, FrameNo] = dict()
         self._discarded_tracks: set[TrackId] = set()
 
+    def _reset(self) -> None:
+        """Forget all track state. Track IDs can be reused by the next group."""
+        self._unfinished_containers = list()
+        self._merged_last_track_frame = dict()
+        self._discarded_tracks = set()
+
     @abstractmethod
     def _get_last_track_frames(self, container: C) -> dict[TrackId, FrameNo]:
         """Mapping from TrackId to frame no of last detection occurrence.
@@ -194,6 +200,8 @@ class UnfinishedTracksBuffer(ABC, Generic[C, F]):
 
     async def track_and_finish(self, containers: AsyncIterator[C]) -> AsyncIterator[F]:
         # TODO template method to obtain containers?
+        # A group that was aborted must not leak its state into this one.
+        self._reset()
 
         async for container in containers:
             # if track is observed in current iteration, update its last observed frame
@@ -232,9 +240,8 @@ class UnfinishedTracksBuffer(ABC, Generic[C, F]):
         self._unfinished_containers = list()
 
         finished_containers = self._finish_containers(remaining_containers)
-        self._merged_last_track_frame = dict()
         # Track ids restart with the next stream, so no discarded id may remain.
-        self._discarded_tracks = set()
+        self._reset()
         for finished_container in finished_containers:
             yield finished_container
 
@@ -256,13 +263,14 @@ class UnfinishedTracksBuffer(ABC, Generic[C, F]):
             self._finish(c, is_last, discarded, keep) for c in containers
         ]
 
-        # Track ids still observed by any container in _unfinished_containers
-        # must be preserved: those containers will eventually be finished and
-        # their detections need to look up the track's last frame.
-        tracks_still_needed: set[TrackId] = set()
-        for c, _ in self._unfinished_containers:
-            tracks_still_needed.update(self._get_observed_tracks(c))
-
+        # Track IDs are unique within a group. Callers remove this batch from the
+        # buffer first, so any remaining observation needs to keep its metadata,
+        # even if the track already finished or was discarded.
+        buffered_track_ids = {
+            track_id
+            for container, _ in self._unfinished_containers
+            for track_id in self._get_observed_tracks(container)
+        }
         last_frame_of_container = max(
             self._get_last_frame_of_container(c) for c in containers
         )
@@ -270,16 +278,12 @@ class UnfinishedTracksBuffer(ABC, Generic[C, F]):
             track_id
             for track_id, frame_no in self._merged_last_track_frame.items()
             if frame_no <= last_frame_of_container
-            and track_id not in tracks_still_needed
+            and track_id not in buffered_track_ids
         ]
 
-        self._merged_last_track_frame = {
-            track_id: frame_no
-            for track_id, frame_no in self._merged_last_track_frame.items()
-            if track_id not in ids_to_delete
-        }
+        for track_id in ids_to_delete:
+            del self._merged_last_track_frame[track_id]
         self._discarded_tracks.difference_update(ids_to_delete)
-        # self._finished_tracks.difference_update(ids_to_delete)
 
         return finished_containers
 
