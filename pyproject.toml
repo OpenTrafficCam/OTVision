@@ -54,7 +54,7 @@ dev = [
     "types-geopandas==1.2.0.20261107",
     "types-jsonschema==4.26.0.20261006",
     "types-pyyaml==6.0.12.20261113",
-    "types-tqdm==4.70.0.20261106",
+    "types-tqdm==4.70.0.20261122",
 ]
 
 [project.optional-dependencies]
