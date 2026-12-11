@@ -273,9 +273,9 @@ def test_new_track_ended_by_duplicate_removal_is_never_reported() -> None:
 
 
 def test_crossing_cars_keep_their_ids_regardless_of_input_order() -> None:
-    """Two cars pass each other in x, 4 pixels apart in y, so their boxes overlap
-    almost fully halfway. The input order alternates so that matching cannot rely
-    on it."""
+    """Two cars pass each other in x, 4 pixels apart in y, so halfway their boxes
+    are 4 pixels apart on both axes (IoU 0.47). The input order alternates so that
+    matching cannot rely on it."""
     tracker = BotSortTracker(GetCurrentConfig(CurrentConfig(Config())))
     ids = count(101)
     step = 4  # Pixels each car moves per frame.
