@@ -44,7 +44,6 @@ OVERWRITE = "OVERWRITE"
 PATHS = "PATHS"
 RUN_CHAINED = "RUN_CHAINED"
 EXPECTED_DURATION = "EXPECTED_DURATION"
-REFPTS = "REFPTS"
 SEARCH_SUBDIRS = "SEARCH_SUBDIRS"
 SIGMA_H = "SIGMA_H"
 SIGMA_IOU = "SIGMA_IOU"
@@ -59,7 +58,6 @@ TRACKER_TYPE_IOU = "iou"
 TRACKER_TYPE_BOT_SORT = "botsort"
 TRACKER_TYPES = (TRACKER_TYPE_IOU, TRACKER_TYPE_BOT_SORT)
 TRACKS = "TRACKS"
-TRANSFORM = "TRANSFORM"
 UNDISTORT = "UNDISTORT"
 VID = "VID"
 VID_ROTATABLE = "VID_ROTATABLE"
@@ -106,7 +104,6 @@ class _DefaultFiletype:
     image: str = ".jpg"
     detect: str = ".otdet"
     track: str = ".ottrk"
-    refpts: str = ".otrfpts"
 
     def to_dict(self) -> dict:
         return {
@@ -114,7 +111,6 @@ class _DefaultFiletype:
             IMG: self.image,
             DETECT: self.detect,
             TRACK: self.track,
-            REFPTS: self.refpts,
         }
 
 
@@ -153,8 +149,6 @@ class _Filetypes:
     image_filetypes: _ImageFiletypes = _ImageFiletypes()
     detect: str = _DefaultFiletype.detect
     track: str = _DefaultFiletype.track
-    refpts: str = _DefaultFiletype.refpts
-    transform: str = ".gpkg"
 
     def to_dict(self) -> dict:
         return {
@@ -163,8 +157,6 @@ class _Filetypes:
             IMG: self.image_filetypes.to_list(),
             DETECT: [self.detect],
             TRACK: [self.track],
-            REFPTS: [self.refpts],
-            TRANSFORM: [self.transform],
         }
 
 
@@ -174,7 +166,6 @@ class _LastPaths:
     detections: list = field(default_factory=list)
     tracks: list = field(default_factory=list)
     calibrations: list = field(default_factory=list)
-    refpts: list = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -182,7 +173,6 @@ class _LastPaths:
             DETECTIONS: self.detections,
             TRACKS: self.tracks,
             CALIBRATIONS: self.calibrations,
-            REFPTS: self.refpts,
         }
 
 
@@ -456,20 +446,6 @@ class _UndistortConfig:
 
 
 @dataclass(frozen=True)
-class _TransformConfig:
-    paths: list[str] = field(default_factory=list)
-    run_chained: bool = True
-    overwrite: bool = True
-
-    def to_dict(self) -> dict:
-        return {
-            PATHS: [str(p) for p in self.paths],
-            RUN_CHAINED: self.run_chained,
-            OVERWRITE: self.overwrite,
-        }
-
-
-@dataclass(frozen=True)
 class _GuiWindowConfig:
     location_x: int = 0
     location_y: int = 0
@@ -531,7 +507,6 @@ class Config:
     detect: DetectConfig = DetectConfig()
     track: TrackConfig = TrackConfig()
     undistort: _UndistortConfig = _UndistortConfig()
-    transform: _TransformConfig = _TransformConfig()
     gui: _GuiConfig = _GuiConfig()
     stream: StreamConfig | None = None
 
@@ -551,7 +526,6 @@ class Config:
             DETECT: self.detect.to_dict(),
             TRACK: self.track.to_dict(),
             UNDISTORT: self.undistort.to_dict(),
-            TRANSFORM: self.transform.to_dict(),
             GUI: self.gui.to_dict(),
         }
         if self.stream is not None:

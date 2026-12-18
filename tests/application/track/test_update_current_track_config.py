@@ -66,7 +66,6 @@ def expected_config() -> Config:
         detect=DEFAULT_CONFIG.detect,
         track=track_config(),
         undistort=DEFAULT_CONFIG.undistort,
-        transform=DEFAULT_CONFIG.transform,
         gui=DEFAULT_CONFIG.gui,
     )
 

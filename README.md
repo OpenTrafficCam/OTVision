@@ -135,14 +135,6 @@ and uses the BoT-SORT defaults.
 The IOU flags `--sigma-l`, `--sigma-h`, `--sigma-iou`, `--t-min`, and
 `--t-miss-max` cannot be combined with BoT-SORT.
 
-### Coordinate Transformation
-
-Transform pixel coordinates to UTM coordinates:
-
-```bash
-uv run transform.py --paths /path/to/tracks/*.ottrk --refpts-file /path/to/reference_points.json
-```
-
 ### Configuration
 
 OTVision can be configured using a YAML configuration file. A default configuration is provided in `user_config.otvision.yaml`. You can specify a custom configuration file using the `--config` option:

@@ -30,7 +30,6 @@ class UpdateTrackConfigWithCliArgs:
             detect=config.detect,
             track=self._update_track_config(config.track, cli_args),
             undistort=config.undistort,
-            transform=config.transform,
             gui=config.gui,
             stream=config.stream,
         )
