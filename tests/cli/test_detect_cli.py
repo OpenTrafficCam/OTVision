@@ -341,5 +341,4 @@ def create_expected_config_from_test_data(test_data: dict) -> Config:
         detect=detect_config,
         track=default_config.track,
         undistort=default_config.undistort,
-        gui=default_config.gui,
     )
