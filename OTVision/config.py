@@ -25,7 +25,6 @@ from pathlib import Path
 from OTVision.application.config import (
     AVAILABLE_WEIGHTS,
     CALIBRATIONS,
-    COL_WIDTH,
     CONF,
     CONVERT,
     DEFAULT_FILETYPE,
@@ -36,24 +35,17 @@ from OTVision.application.config import (
     DETECTIONS,
     EXPECTED_DURATION,
     FILETYPES,
-    FONT,
-    FONT_SIZE,
     FPS_FROM_FILENAME,
-    FRAME_WIDTH,
-    GUI,
     HALF_PRECISION,
     IMG,
     IMG_SIZE,
     INPUT_FPS,
     IOU,
     LAST_PATHS,
-    LOCATION_X,
-    LOCATION_Y,
     LOG,
     LOG_LEVEL_CONSOLE,
     LOG_LEVEL_FILE,
     NORMALIZED,
-    OTC_ICON,
     OUTPUT_FILETYPE,
     OUTPUT_FPS,
     OVERWRITE,
@@ -75,7 +67,6 @@ from OTVision.application.config import (
     VID_ROTATABLE,
     VIDEOS,
     WEIGHTS,
-    WINDOW,
     WRITE_VIDEO,
     YOLO,
     Config,
@@ -190,19 +181,5 @@ CONFIG[TRACK][OVERWRITE] = True
 # UNDISTORT
 CONFIG[UNDISTORT] = {}
 CONFIG[UNDISTORT][OVERWRITE] = False
-
-# GUI
-CONFIG[GUI] = {}
-CONFIG[GUI][OTC_ICON] = str(
-    Path(__file__).parents[0] / r"view" / r"helpers" / r"OTC.ico"
-)
-CONFIG[GUI][FONT] = "Open Sans"
-CONFIG[GUI][FONT_SIZE] = 12
-CONFIG[GUI][WINDOW] = {}
-CONFIG[GUI][WINDOW][LOCATION_X] = 0
-CONFIG[GUI][WINDOW][LOCATION_Y] = 0
-CONFIG[GUI][FRAME_WIDTH] = 80
-CONFIG[GUI][COL_WIDTH] = 50
-PAD = {"padx": 10, "pady": 10}
 
 # TODO: #72 Overwrite default config with user config from user.conf (json file)

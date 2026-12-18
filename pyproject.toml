@@ -98,10 +98,6 @@ ignore_missing_imports = true
 ignore_missing_imports_per_module = true
 disallow_untyped_defs = true
 
-[[tool.mypy.overrides]]
-module = "OTVision.view.*"
-ignore_errors = true
-
 [[tool.uv.dependency-metadata]]
 name = "tensorrt-cu13"
 requires-dist = ["tensorrt-cu13-bindings", "tensorrt-cu13-libs"]

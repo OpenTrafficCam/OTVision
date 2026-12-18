@@ -91,5 +91,4 @@ def expected_config() -> Config:
             overwrite=OVERWRITE,
         ),
         undistort=config.undistort,
-        gui=config.gui,
     )

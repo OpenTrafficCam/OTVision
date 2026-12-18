@@ -36,6 +36,5 @@ class UpdateCurrentTrackConfig:
             detect=current_config.detect,
             track=track_config,
             undistort=current_config.undistort,
-            gui=current_config.gui,
             stream=current_config.stream,
         )

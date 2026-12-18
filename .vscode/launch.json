@@ -10,14 +10,6 @@
             "justMyCode": false
         },
         {
-            "name": "Python: OTVision GUI",
-            "type": "python",
-            "request": "launch",
-            "program": "${workspaceFolder}/view.py",
-            "console": "integratedTerminal",
-            "justMyCode": false
-        },
-        {
             "name": "Python: Convert",
             "type": "python",
             "request": "launch",

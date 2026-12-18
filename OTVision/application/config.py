@@ -11,7 +11,6 @@ from OTVision.plugin.ffmpeg_video_writer import (
 AVAILABLE_WEIGHTS = "AVAILABLEWEIGHTS"
 BOT_SORT = "BOT_SORT"
 CALIBRATIONS = "CALIBRATIONS"
-COL_WIDTH = "COLWIDTH"
 CONF = "CONF"
 CONVERT = "CONVERT"
 DEFAULT_FILETYPE = "DEFAULT_FILETYPE"
@@ -20,24 +19,17 @@ ROTATION = "ROTATION"
 DETECT = "DETECT"
 DETECTIONS = "DETECTIONS"
 FILETYPES = "FILETYPES"
-FONT = "FONT"
-FONT_SIZE = "FONTSIZE"
 FPS_FROM_FILENAME = "FPS_FROM_FILENAME"
-FRAME_WIDTH = "FRAMEWIDTH"
 FUSE_SCORE = "FUSE_SCORE"
-GUI = "GUI"
 HALF_PRECISION = "HALF_PRECISION"
 INPUT_FPS = "INPUT_FPS"
 IMG = "IMG"
 IMG_SIZE = "IMGSIZE"
 IOU = "IOU"
 LAST_PATHS = "LAST PATHS"
-LOCATION_X = "LOCATION_X"
-LOCATION_Y = "LOCATION_Y"
 MATCH_THRESH = "MATCH_THRESH"
 NEW_TRACK_THRESH = "NEW_TRACK_THRESH"
 NORMALIZED = "NORMALIZED"
-OTC_ICON = "OTC ICON"
 OUTPUT_FPS = "OUTPUT_FPS"
 OUTPUT_FILETYPE = "OUTPUT_FILETYPE"
 OVERWRITE = "OVERWRITE"
@@ -63,7 +55,6 @@ VID = "VID"
 VID_ROTATABLE = "VID_ROTATABLE"
 VIDEOS = "VIDEOS"
 WEIGHTS = "WEIGHTS"
-WINDOW = "WINDOW"
 YOLO = "YOLO"
 LOG = "LOG"
 LOG_LEVEL_CONSOLE = "LOG_LEVEL_CONSOLE"
@@ -446,35 +437,6 @@ class _UndistortConfig:
 
 
 @dataclass(frozen=True)
-class _GuiWindowConfig:
-    location_x: int = 0
-    location_y: int = 0
-
-    def to_dict(self) -> dict:
-        return {LOCATION_X: self.location_x, LOCATION_Y: self.location_y}
-
-
-@dataclass(frozen=True)
-class _GuiConfig:
-    otc_icon: str = str(Path(__file__).parents[0] / r"view" / r"helpers" / r"OTC.ico")
-    font: str = "Open Sans"
-    font_size: int = 12
-    window_config: _GuiWindowConfig = _GuiWindowConfig()
-    frame_width: int = 80
-    col_width: int = 50
-
-    def to_dict(self) -> dict:
-        return {
-            OTC_ICON: self.otc_icon,
-            FONT: self.font,
-            FONT_SIZE: self.font_size,
-            WINDOW: self.window_config.to_dict(),
-            FRAME_WIDTH: self.frame_width,
-            COL_WIDTH: self.col_width,
-        }
-
-
-@dataclass(frozen=True)
 class StreamConfig:
     name: str
     source: str
@@ -507,7 +469,6 @@ class Config:
     detect: DetectConfig = DetectConfig()
     track: TrackConfig = TrackConfig()
     undistort: _UndistortConfig = _UndistortConfig()
-    gui: _GuiConfig = _GuiConfig()
     stream: StreamConfig | None = None
 
     def to_dict(self) -> dict:
@@ -526,7 +487,6 @@ class Config:
             DETECT: self.detect.to_dict(),
             TRACK: self.track.to_dict(),
             UNDISTORT: self.undistort.to_dict(),
-            GUI: self.gui.to_dict(),
         }
         if self.stream is not None:
             data[STREAM] = self.stream.to_dict()

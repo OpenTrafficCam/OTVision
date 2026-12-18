@@ -30,7 +30,6 @@ class UpdateTrackConfigWithCliArgs:
             detect=config.detect,
             track=self._update_track_config(config.track, cli_args),
             undistort=config.undistort,
-            gui=config.gui,
             stream=config.stream,
         )
         ConfigParser.validate_flush_buffer_support_track_lifecycle(updated)

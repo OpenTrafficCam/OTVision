@@ -4,7 +4,6 @@ from pathlib import Path
 
 from OTVision.application.config import (
     BOT_SORT,
-    COL_WIDTH,
     CONF,
     CONVERT,
     CRF,
@@ -17,19 +16,13 @@ from OTVision.application.config import (
     ENCODING_SPEED,
     EXPECTED_DURATION,
     FLUSH_BUFFER_SIZE,
-    FONT,
-    FONT_SIZE,
     FPS_FROM_FILENAME,
-    FRAME_WIDTH,
     FUSE_SCORE,
-    GUI,
     HALF_PRECISION,
     IMG,
     IMG_SIZE,
     INPUT_FPS,
     IOU,
-    LOCATION_X,
-    LOCATION_Y,
     LOG,
     LOG_LEVEL_CONSOLE,
     LOG_LEVEL_FILE,
@@ -64,7 +57,6 @@ from OTVision.application.config import (
     VID,
     VIDEO_CODEC,
     WEIGHTS,
-    WINDOW,
     WRITE_VIDEO,
     YOLO,
     Config,
@@ -74,8 +66,6 @@ from OTVision.application.config import (
     TrackConfig,
     YoloConfig,
     _DefaultFiletype,
-    _GuiConfig,
-    _GuiWindowConfig,
     _LogConfig,
     _TrackBotSortConfig,
     _TrackIouConfig,
@@ -120,7 +110,6 @@ class ConfigParser:
         detect_dict = d.get(DETECT)
         track_dict = d.get(TRACK)
         undistort_dict = d.get(UNDISTORT)
-        gui_dict = d.get(GUI)
         stream_config_dict = d.get(STREAM)
 
         log_config = self.parse_log_config(log_dict) if log_dict else Config.log
@@ -143,7 +132,6 @@ class ConfigParser:
             if undistort_dict
             else Config.undistort
         )
-        gui_config = self.parse_gui_config(gui_dict) if gui_dict else Config.gui
         stream_config = None
         if stream_config_dict is not None:
             stream_config = self.parse_stream_config(stream_config_dict)
@@ -156,7 +144,6 @@ class ConfigParser:
             detect=detect_config,
             track=track_config,
             undistort=undistort_config,
-            gui=gui_config,
             stream=stream_config,
         )
 
@@ -372,28 +359,6 @@ class ConfigParser:
     def parse_undistort_config(self, data: dict) -> _UndistortConfig:
         return _UndistortConfig(
             data.get(OVERWRITE, _UndistortConfig.overwrite),
-        )
-
-    def parse_gui_config(self, data: dict) -> _GuiConfig:
-        window_config_dict = data.get(WINDOW)
-        window_config = (
-            self.parse_gui_window_config(window_config_dict)
-            if window_config_dict
-            else _GuiConfig.window_config
-        )
-
-        return _GuiConfig(
-            font=data.get(FONT, _GuiConfig.font),
-            font_size=data.get(FONT_SIZE, _GuiConfig.font_size),
-            window_config=window_config,
-            frame_width=data.get(FRAME_WIDTH, _GuiConfig.frame_width),
-            col_width=data.get(COL_WIDTH, _GuiConfig.col_width),
-        )
-
-    def parse_gui_window_config(self, data: dict) -> _GuiWindowConfig:
-        return _GuiWindowConfig(
-            data.get(LOCATION_X, _GuiWindowConfig.location_x),
-            data.get(LOCATION_Y, _GuiWindowConfig.location_y),
         )
 
     def parse_stream_config(self, data: dict) -> StreamConfig:
