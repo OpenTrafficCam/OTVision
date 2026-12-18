@@ -40,7 +40,6 @@ from OTVision.application.config import (
     OUTPUT_FPS,
     OVERWRITE,
     PATHS,
-    REFPTS,
     ROTATION,
     RUN_CHAINED,
     SEARCH_SUBDIRS,
@@ -61,7 +60,6 @@ from OTVision.application.config import (
     TRACKER_TYPE_BOT_SORT,
     TRACKER_TYPE_IOU,
     TRACKER_TYPES,
-    TRANSFORM,
     UNDISTORT,
     VID,
     VIDEO_CODEC,
@@ -81,7 +79,6 @@ from OTVision.application.config import (
     _LogConfig,
     _TrackBotSortConfig,
     _TrackIouConfig,
-    _TransformConfig,
     _UndistortConfig,
 )
 from OTVision.domain.serialization import Deserializer
@@ -123,7 +120,6 @@ class ConfigParser:
         detect_dict = d.get(DETECT)
         track_dict = d.get(TRACK)
         undistort_dict = d.get(UNDISTORT)
-        transform_dict = d.get(TRANSFORM)
         gui_dict = d.get(GUI)
         stream_config_dict = d.get(STREAM)
 
@@ -147,11 +143,6 @@ class ConfigParser:
             if undistort_dict
             else Config.undistort
         )
-        transform_config = (
-            self.parse_transform_config(transform_dict)
-            if transform_dict
-            else Config.transform
-        )
         gui_config = self.parse_gui_config(gui_dict) if gui_dict else Config.gui
         stream_config = None
         if stream_config_dict is not None:
@@ -165,7 +156,6 @@ class ConfigParser:
             detect=detect_config,
             track=track_config,
             undistort=undistort_config,
-            transform=transform_config,
             gui=gui_config,
             stream=stream_config,
         )
@@ -182,7 +172,6 @@ class ConfigParser:
             data.get(IMG, _DefaultFiletype.image),
             data.get(DETECT, _DefaultFiletype.detect),
             data.get(TRACK, _DefaultFiletype.track),
-            data.get(REFPTS, _DefaultFiletype.refpts),
         )
 
     def parse_convert_config(self, data: dict) -> ConvertConfig:
@@ -383,14 +372,6 @@ class ConfigParser:
     def parse_undistort_config(self, data: dict) -> _UndistortConfig:
         return _UndistortConfig(
             data.get(OVERWRITE, _UndistortConfig.overwrite),
-        )
-
-    def parse_transform_config(self, d: dict) -> _TransformConfig:
-        sources = self.parse_sources(d.get(PATHS, []))
-        return _TransformConfig(
-            sources,
-            d.get(RUN_CHAINED, _TransformConfig.run_chained),
-            d.get(OVERWRITE, _TransformConfig.overwrite),
         )
 
     def parse_gui_config(self, data: dict) -> _GuiConfig:

@@ -103,6 +103,5 @@ def expected_config() -> Config:
         ),
         track=config.track,
         undistort=config.undistort,
-        transform=config.transform,
         gui=config.gui,
     )

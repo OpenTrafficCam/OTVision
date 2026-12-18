@@ -13,7 +13,6 @@ CONVERT:
 DEFAULT_FILETYPE:
   DETECT: .otdet
   IMG: .jpg
-  REFPTS: .otrfpts
   TRACK: .ottrk
   VID: .mp4
 
@@ -39,12 +38,8 @@ FILETYPES:
     - .jpg
     - .jpeg
     - .png
-  REFPTS:
-    - .otrfpts
   TRACK:
     - .ottrk
-  TRANSFORM:
-    - .gpkg
   VID:
     - .avi
     - .mkv
@@ -61,10 +56,6 @@ TRACK:
     SIGMA_L: 0.27
     T_MIN: 5
     T_MISS_MAX: 51
-  OVERWRITE: true
-
-TRANSFORM:
-  PATHS: []
   OVERWRITE: true
 
 UNDISTORT:

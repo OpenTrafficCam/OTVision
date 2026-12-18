@@ -18,7 +18,6 @@ class UpdateDetectConfigWithCliArgs:
             detect=self._update_detect_config(config.detect, cli_args),
             track=config.track,
             undistort=config.undistort,
-            transform=config.transform,
             gui=config.gui,
             stream=config.stream,
         )
