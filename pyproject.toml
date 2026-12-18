@@ -30,7 +30,7 @@ dependencies = [
     "geopandas==1.2.0",
     "ijson==3.6.0",
     "more-itertools==11.2.1",
-    "numpy==2.3.5",
+    "numpy==2.5.5",
     "opencv-python-headless==5.1.0.95",
     "pandas==3.1.1",
     "PyYAML==6.0.3",
