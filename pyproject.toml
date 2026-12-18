@@ -34,7 +34,7 @@ dependencies = [
     "opencv-python-headless==5.1.0.95",
     "pandas==3.1.1",
     "PyYAML==6.0.3",
-    "scipy==1.17.1",
+    "scipy==1.18.1",
     "tqdm==4.70.1",
     "ujson==6.1.0",
 ]
