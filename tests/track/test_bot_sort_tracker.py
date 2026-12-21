@@ -270,3 +270,26 @@ def test_new_track_ended_by_duplicate_removal_is_never_reported() -> None:
     assert duplicate.finished_tracks == duplicate.discarded_tracks == set()
     assert list(revived.detections) == [car.of_track(101, False)]
     assert revived.finished_tracks == revived.discarded_tracks == set()
+
+
+def test_crossing_cars_keep_their_ids_regardless_of_input_order() -> None:
+    """Two cars pass each other in x, 4 pixels apart in y, so halfway their boxes
+    are 4 pixels apart on both axes (IoU 0.47). The input order alternates so that
+    matching cannot rely on it."""
+    tracker = BotSortTracker(GetCurrentConfig(CurrentConfig(Config())))
+    ids = count(101)
+    step = 4  # Pixels each car moves per frame.
+
+    for no in range(10):
+        east = detection(x=32 + step * no)
+        west = replace(detection(x=68 - step * no), y=54)
+        detections = (east, west) if no % 2 == 0 else (west, east)
+        frame = tracker.track_frame(detected_frame(no, *detections), ids)
+
+        first = no == 0
+        assert {d.track_id: d for d in frame.detections} == {
+            101: east.of_track(101, first),
+            102: west.of_track(102, first),
+        }, f"frame {no}"
+        assert len(frame.detections) == 2
+        assert frame.finished_tracks == frame.discarded_tracks == set()
